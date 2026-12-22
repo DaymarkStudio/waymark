@@ -1,0 +1,17 @@
+_worker.js
+wrangler.jsonc
+.assetsignore
+.gitignore
+README.md
+preview.html
+preview-runtime.js
+localassets.js
+.git
+.wrangler
+node_modules
+*.command
+.DS_Store
+.dev.vars
+_routes.json
+package.json
+package-lock.json
