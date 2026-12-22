@@ -1,0 +1,18 @@
+/* WAYMARK on Cloudflare Workers. Cloudflare reads this on every deploy.
+   The IDs below link the live database (DB) and file storage (FILES_KV).
+   Don't change or remove them, or deploys will point at new, empty storage. */
+{
+  "name": "waymark",
+  "main": "_worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/index.html", "/api/*", "/review", "/review/*", "/signin", "/signout"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "waymark", "database_id": "087c47e5-fd61-4b20-9460-fe16f09d8dfe" }],
+  "kv_namespaces": [{ "binding": "FILES_KV", "id": "a0213e508e0143cb9c2c0356b749591b" }],
+  "observability": { "enabled": true },
+  /* keep variables set in the Cloudflare dashboard when GitHub deploys a new version */
+  "keep_vars": true
+}

@@ -1,0 +1,8 @@
+{
+  "name": "waymark",
+  "private": true,
+  "description": "Daymark's wayfinding and signage planning tool. Cloudflare installs Wrangler from here to deploy it.",
+  "devDependencies": {
+    "wrangler": "^4.176.2"
+  }
+}

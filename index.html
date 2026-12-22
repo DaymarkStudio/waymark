@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAYMARK</title>
+<meta name="claude:search" content="WAYMARK, Daymark's wayfinding and signage planning tool. Mark locations on architect PDF plans, group them into sign types with real fabrication specs, keep an index of every sign, share review rounds with the client, and export spec PDFs, schedules, 16:9 frames and CSV. White, Mariana black and signal red, Suisse type.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><button id="brand" title="All projects"></button><span class="bsep" id="bsep" hidden></span><button id="proj" data-opener hidden></button></div>
+  <nav id="stages"></nav>
+  <div class="tright"><button id="kbtn" title="Search everything (⌘K)"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4.3" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8.7 8.7 12 12" stroke="currentColor" stroke-width="1.2"/></svg><span>Search</span><kbd>⌘K</kbd></button><div id="theme" title="Colour theme (T)"><button data-th="light" aria-label="Light"></button><button data-th="dark" aria-label="Dark"></button><button data-th="red" aria-label="Seeing red"></button></div><button id="exportBtn" data-opener hidden>Export<svg class="chev" viewBox="0 0 10 10"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button></div>
+</header>
+<main id="main"></main>
+<div id="modal" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div id="sred" aria-hidden="true"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="core.js"></script>
+<script src="help.js"></script>
+<script src="pms.js"></script>
+<script src="icons.js"></script>
+<script src="plan.js"></script>
+<script src="planui.js"></script>
+<script src="pieces.js"></script>
+<script src="plans.js"></script>
+<script src="system.js"></script>
+<script src="index.js"></script>
+<script src="review.js"></script>
+<script src="production.js"></script>
+<script src="exports.js"></script>
+<script src="pages.js"></script>
+<script src="review2.js"></script>
+<script src="check.js"></script>
+<script src="exports2.js"></script>
+<script src="types2.js"></script>
+<script src="backup.js"></script>
+<script src="dragsort.js"></script>
+<script src="ctxmenu.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
