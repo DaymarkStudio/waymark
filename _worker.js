@@ -81,7 +81,7 @@ async function signIn(req, env, url) {
 }
 function signinPage(url, msg = '', name = '') {
   const e = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · WAYMARK</title><link rel="icon" type="image/svg+xml" href="/brand/favicon.svg"><style>
+  return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · WAYMARK</title><link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png"><link rel="icon" type="image/svg+xml" href="/brand/favicon.svg"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png"><style>
 @font-face{font-family:Suisse;src:url(/fonts/SuisseIntl-Regular.woff2) format('woff2');font-weight:400}@font-face{font-family:Suisse;src:url(/fonts/SuisseIntl-SemiBold.woff2) format('woff2');font-weight:600}@font-face{font-family:SuisseMono;src:url(/fonts/SuisseIntlMono-Bold.woff2) format('woff2')}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F4F1EC;color:#231F20;font:15px/1.4 Suisse,system-ui,sans-serif}
 form{width:min(380px,90vw);background:#FBF9F6;border:1px solid #231F20;padding:32px}.mark{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.02em;margin-bottom:28px}.mark svg{height:16px}
@@ -157,6 +157,7 @@ async function write(env, who, body, url) {
   }
   /* a client reviewer pressing Send: note it, so Daymark can be told once the answers are saved */
   let sent = null;
+  if (who.client && p.col === 'answers' && data && !env.NOTIFY_WEBHOOK && /"sentAt"/.test(data)) console.error('WAYMARK alert not sent: NOTIFY_WEBHOOK is missing');
   if (who.client && p.col === 'answers' && data && env.NOTIFY_WEBHOOK) { const nd = JSON.parse(data); if (nd.sentAt) { const old = await env.DB.prepare('SELECT data FROM docs WHERE path = ?').bind(p.path).first(); const od = old && old.data ? JSON.parse(old.data) : {}; if (od.sentAt !== nd.sentAt) sent = nd; } }
   const r = await env.DB.prepare(`INSERT INTO docs (path, parent, pid, data, v) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(v), 0) + 1 FROM docs))
     ON CONFLICT (path) DO UPDATE SET data = excluded.data, v = excluded.v RETURNING v`).bind(p.path, p.parent, p.pid, data).first();
@@ -243,6 +244,19 @@ async function api(req, env, url, rest, client) {
     if (who.client) return json({ id: 'client', name: 'Client', client: true, project: who.client });
     await env.DB.prepare('INSERT INTO people (email, name, seen) VALUES (?, ?, ?) ON CONFLICT (email) DO UPDATE SET name = excluded.name, seen = excluded.seen').bind(who.email, displayName(who), Date.now()).run();
     return json({ id: who.email, name: displayName(who) });
+  }
+  if (rest === 'alert-test' && M === 'GET' && !who.client) {
+    /* team only: sends a test alert and says what happened, without showing the secret link (Vic, Dec 23) */
+    const hook = String(env.NOTIFY_WEBHOOK || '').trim();
+    if (!hook) return json({ result: 'NOTIFY_WEBHOOK is missing or empty in Cloudflare. Rotate it, paste the link, then Deploy.' });
+    let u; try { u = new URL(hook); } catch (e) { return json({ result: 'NOTIFY_WEBHOOK isn’t a valid link. It should start with https://script.google.com/', starts: hook.slice(0, 12) }); }
+    const info = { host: u.host, endsInExec: /\/exec$/.test(u.pathname), hasKey: u.searchParams.has('k') };
+    try {
+      const res = await fetch(hook, { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, body: JSON.stringify({ text: 'Test alert from WAYMARK', title: 'Test alert from WAYMARK', project: 'Test', round: 'Test round', reviewer: 'WAYMARK test', summary: 'If this arrived, alerts work.', link: url.origin }) });
+      const said = (await res.text()).trim().slice(0, 200);
+      const ok = res.ok && said === 'ok';
+      return json({ result: ok ? 'Sent. Check your inbox.' : said === 'no' ? 'Google rejected the key. The ?k= part of NOTIFY_WEBHOOK doesn’t match KEY in the script.' : 'Google answered, but not with ok.', status: res.status, reply: ok || said === 'no' ? said : said.slice(0, 120), ...info });
+    } catch (e) { return json({ result: 'Couldn’t reach the link: ' + e.message, ...info }); }
   }
   if (rest === 'sync' && M === 'POST') return sync(env, who, await req.json());
   if (rest === 'doc' && M === 'POST') return write(env, who, await req.json(), url);
