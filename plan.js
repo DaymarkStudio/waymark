@@ -163,7 +163,7 @@ function pinSvg(pv, s, o = {}) {
   const tc = !isSel && typeof signCol === 'function' ? signCol(s) : '';
   /* flagged signs keep their normal colours and get a small red dot, so they don't shout over the plan (Vic, Dec 21) */
   let fill = isSel ? PIN.ink : (tc || PIN.off), txt = isSel ? PIN.off : tc ? (lightCol(tc) ? '#231f20' : '#ffffff') : PIN.ink, line = PIN.ink, lw = 1;
-  let g = `<g class="pin${isBad ? ' bad' : ''}${isSel ? ' sel' : ''}" data-id="${s.id}"${o.k != null ? ` data-k="${o.k}"` : ''} transform="translate(${x.toFixed(1)},${y.toFixed(1)})${PV_ROT ? ` rotate(${-PV_ROT})` : ''} scale(${(o.sc || 1).toFixed(3)})" opacity="${o.dim ? .3 : 1}" style="cursor:pointer">`;
+  let g = `<g class="pin${isBad ? ' bad' : ''}${isSel ? ' sel' : ''}" data-id="${s.id}"${o.k != null ? ` data-k="${o.k}"` : ''} transform="translate(${x.toFixed(1)},${y.toFixed(1)})${PV_ROT ? ` rotate(${-PV_ROT})` : ''} scale(${(o.sc || 1).toFixed(3)})" opacity="${o.dim ? .3 : o.soft ? .4 : 1}" style="cursor:pointer">`;
   if (o.glow != null) { const k = (1 - o.glow) * 1.6 % 1; g += `<circle r="${12 + k * 20}" fill="none" stroke="${PIN.red}" stroke-width="1.5" opacity="${(1 - k) * .9}"/>`; }
   if (o.ring) g += `<circle r="9" fill="none" stroke="${o.ring}" stroke-width="2"/>`;
   const lift = o.hover && !isSel ? 2 : 0;

@@ -45,7 +45,7 @@ function exportMenu(b, scope, keys, title) {
   m.classList.add('xmenu'); const r = b.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 24)) + "px"; m.style.maxHeight = Math.max(240, innerHeight - m.getBoundingClientRect().top - 16) + "px"; m.style.overflowY = "auto";
 }
 function phaseItems(apply, cur) {
-  return [{ h: 'Phase' }, ...phases().map(p => ({ html: `<span class="gl"></span>${esc(p.name)}`, on: cur === p.id, act: () => apply(p.id) })), { sep: 1 }, { html: '<span class="gl">+</span>New phase', act: async () => { const id = await newPhase(); if (id) apply(id); } }];
+  return [{ h: 'Phase' }, ...phases().map((p, i) => ({ html: `<span class="gl"></span>${esc(phNum(p.id))}`, on: cur === p.id, act: () => apply(p.id) })), { sep: 1 }, { html: '<span class="gl">+</span>New phase', act: async () => { const id = await newPhase(); if (id) apply(id); } }];
 }
 async function newPhase() { const n = phases().length + 1; const v = await ask('New phase', [{ label: 'Name', value: ordPh(n), ph: 'eg. 2nd phase, Glass first, Supplier B' }], 'Add phase'); if (!v || !v[0]) return null; const id = uid('ph'); savePhases([...phases(), { id, name: v[0] }]); return id; }
 /* phase menu for any group of signs: ticks the phase they all share */
@@ -90,7 +90,7 @@ function openMover(to, keep) {
   const tri = l => { const n = l.filter(s => MV.sel.has(s.id)).length; return n === 0 ? '' : n === l.length ? 'on' : 'part'; };
   const draw = () => {
     const G = groups(); const q = MV.q.trim().toLowerCase();
-    const sRow = s => `<label class="mvs${MV.sel.has(s.id) ? ' on' : ''}"><input type="checkbox" data-mvs="${s.id}"${MV.sel.has(s.id) ? ' checked' : ''}><span class="cd mono">${esc(code(s))}</span><span class="nm">${esc(s.what || 'No name yet')}</span><span class="ph">${esc(phName(phOf(s)))}</span></label>`;
+    const sRow = s => `<label class="mvs${MV.sel.has(s.id) ? ' on' : ''}"><input type="checkbox" data-mvs="${s.id}"${MV.sel.has(s.id) ? ' checked' : ''}><span class="cd mono">${esc(code(s))}</span><span class="nm">${esc(s.what || 'No name yet')}</span><span class="ph">${esc(phNum(phOf(s)))}</span></label>`;
     const body = MV.tab === 'sign'
       ? G.map(g => { const l = q ? g.l.filter(s => (code(s) + ' ' + (s.what || '')).toLowerCase().includes(q)) : g.l; return l.length ? `<div class="mvgh">${g.name}${g.sub ? ` <small>${g.sub}</small>` : ''}</div>${l.map(sRow).join('')}` : ''; }).join('') || '<p class="mvnone">No signs match.</p>'
       : G.map(g => { const t = tri(g.l); return `<label class="mvg ${t}"><input type="checkbox" data-mvg="${g.k}"${t === 'on' ? ' checked' : ''}><span class="nm">${g.pre || ''}<b>${g.name}</b>${g.sub ? `<small>${g.sub}</small>` : ''}</span><span class="n mono">${g.l.length}</span><span class="ph">${phCount(g.l)}</span></label>`; }).join('') || `<p class="mvnone">${MV.tab === 'zone' ? 'No zones on the plans yet. Draw zones on the Plan page, or pick signs one by one.' : 'No sign types yet.'}</p>`;
@@ -100,7 +100,7 @@ function openMover(to, keep) {
       ${MV.tab === 'sign' ? `<input class="fld mvq" id="mvq" placeholder="Find a sign by code or name, eg. M12 or toilets" value="${esc(MV.q)}">` : ''}
       <div class="mvl">${body}</div>
       <div class="mfoot mvfoot"><span class="mvn">${n ? `<b>${nOf(n, 'sign')}</b> picked <button class="tlink mid" id="mvclr">Clear</button>` : '<span class="mid">Nothing picked yet</span>'}</span>
-        <label class="mvto"><span>Move to</span><select class="rsrc" id="mvto">${phases().map(p => `<option value="${p.id}"${p.id === MV.to ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="+">New phase…</option></select></label>
+        <label class="mvto"><span>Move to</span><select class="rsrc" id="mvto">${phases().map((p, i) => `<option value="${p.id}"${p.id === MV.to ? ' selected' : ''}>${esc(phNum(p.id))}</option>`).join('')}<option value="+">New phase…</option></select></label>
         <button class="btn" data-close>Cancel</button><button class="btn pri" id="mvgo"${n ? '' : ' disabled'}>Move ${n ? nOf(n, 'sign') : ''}</button></div>`;
     bind(); };
   const { el, close } = modal('', { wide: true }); el.classList.add('mover');
@@ -128,3 +128,6 @@ async function workBack(id) {
   savePhases(phases().map(x => x.id === id ? { ...x, due: iso(due), art: iso(art), wbI: wi, wbS: ws } : x));
   toast(`${p.name}: to the sign writer by ${nzDate(art)}, installed by ${nzDate(due)}.`, () => undo());
 }
+/* a phase with its number, eg. "2. Clubfit and glass", wherever a phase is picked or named (Vic, Dec 23) */
+/* "1st phase: Clubfit and glass". The order spelled out, then the name; just "1st phase" when that's all the name says (Vic, Dec 23) */
+const phNum = id => { const L = phases(); const i = Math.max(0, L.findIndex(p => p.id === id)); const o = ordPh(i + 1), nm = phName(L[i] ? L[i].id : id); return !nm || nm.toLowerCase() === o.toLowerCase() ? o : o + ': ' + nm; };

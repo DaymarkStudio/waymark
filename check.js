@@ -304,7 +304,7 @@ function ckCard(r) {
       ${k.loc === 'chg' ? (d.pos && !d.posDone ? (team ? `<p class="help">${d.client ? 'The client marked' : 'Marked'} a new position on the plan.</p><div class="fres"><button class="btn sm" id="ckmv">Move it there</button><button class="tlink mid" id="ckkeep">Keep it here</button></div>` : `<p class="help">New position marked on the plan. Drag the red marker to adjust it.</p><div class="fres"><button class="tlink" id="cmv">Mark again</button><button class="tlink mid" id="cmvx">Remove the mark</button></div>`) : `<p class="help">Mark where it should go, or say why in a note.</p><button class="tlink" id="cmv">Mark the new position</button>`) : ''}</div>
     <div class="sec"><div class="lab">Copy${info('c.word')}</div>
       ${s.cadd ? fld('ckw', 'What is this sign?', s.what, 'eg. Pool entry') : ''}
-      ${s.nc ? `<p class="ro mid">No copy on this sign.</p>` : fld('ckcp', s.copyB ? 'Side A' : '', s.copy, 'Type the copy line by line, as it reads on the sign')}
+      ${s.nc ? `<p class="wsays2 wnc" aria-label="No text">–</p><p class="wncap">No text required on this sign</p>` : fld('ckcp', s.copyB ? 'Side A' : '', s.copy, 'Type the copy line by line, as it reads on the sign')}
       ${s.copyB ? fld('ckcb', 'Side B', s.copyB, '') : ''}
       ${s.tr || C.tro === s.id ? fld('cktr', esc(s.trLang ? 'Translation, ' + s.trLang : 'Translation'), s.tr, 'The translation, line by line') : ''}
       ${s.gfx || C.gxo === s.id ? fld('ckgx', 'Graphics', s.gfx, 'eg. Pool pictogram, logo') : ''}
@@ -365,8 +365,9 @@ function wkGo(s) {
 function wkZoomTo(s) { if (!s || !C.pv || s.plan !== C.plan) return; const t = C.pv.target(); const I = C.pv.inset || { l: 0, r: 0, t: 0, b: 0 }; const z = Math.min(40, t.z * 3.5); C.pv.glide({ z, x: I.l + (C.pv.W - I.l - I.r) / 2 - s.x * z, y: I.t + (C.pv.H - I.t - I.b) / 2 - s.y * z }); }
 function wkFocus() { const s = C.sel && S.signs.get(C.sel); if (!s || !C.pv || s.plan !== C.plan) return; const t = C.pv.target(); /* close in on each sign (Vic, Dec 22): near enough to see it and its closest few neighbours, between 2x and 6x the whole-plan view */
   const I0 = C.pv.inset || { l: 0, r: 0, t: 0, b: 0 }, vw = C.pv.W - I0.l - I0.r, vh = C.pv.H - I0.t - I0.b;
-  const ds = rSigns(clientRound()).filter(o => o.plan === s.plan && o.id !== s.id).map(o => Math.hypot(o.x - s.x, o.y - s.y)).sort((a, b) => a - b); const dn = ds[Math.min(2, ds.length - 1)];
-  const z = Math.min(40, Math.max(t.z * 2, Math.min(t.z * 6, dn ? Math.min(vw, vh) / (2.4 * dn) : t.z * 4))); const I = C.pv.inset; C.pv.glide({ z, x: I.l + (C.pv.W - I.l - I.r) / 2 - s.x * z, y: I.t + (C.pv.H - I.t - I.b) / 2 - s.y * z }); }
+  const ds = rSigns(clientRound()).filter(o => o.plan === s.plan && o.id !== s.id).map(o => Math.hypot(o.x - s.x, o.y - s.y)).sort((a, b) => a - b); const dn = ds[Math.min(1, ds.length - 1)];
+  /* closer in on arrival (Vic, Dec 23): the sign and its nearest neighbour or two, between 3x and 10x the whole-plan view */
+  const z = Math.min(40, Math.max(t.z * 3, Math.min(t.z * 10, dn ? Math.min(vw, vh) / (2 * dn) : t.z * 5))); const I = C.pv.inset; C.pv.glide({ z, x: I.l + (C.pv.W - I.l - I.r) / 2 - s.x * z, y: I.t + (C.pv.H - I.t - I.b) / 2 - s.y * z }); }
 function renderWalk() {
   const main = $('#main'); const r = clientRound();
   if (!r) return renderCheck();
@@ -378,12 +379,11 @@ function renderWalk() {
   if (!$('#walk')) {
     if (C.pv) C.pv.destroy(); C.pv = null; C.wkPl = null;
     main.innerHTML = `<div class="walk" id="walk"><section class="stage" id="stage"></section>
-      <div class="float wzoom" id="wzoom"><button id="wzo" aria-label="Zoom out">[−]</button><span class="pct" id="wzv">100%</span><button id="wzi" aria-label="Zoom in">[+]</button><button id="wzf">Fit</button></div>
+      <div class="float wzoom" id="wzoom"><button id="wzo" aria-label="Zoom out">[−]</button><span class="pct" id="wzv">100%</span><button id="wzi" aria-label="Zoom in">[+]</button><button id="wzf">Fit</button><span class="wzh" aria-hidden="true"><b>Drag</b> to move<i>·</i><b>Scroll</b><span class="wzp">&nbsp;or <b>pinch</b></span>&nbsp;to zoom</span></div>
       <div class="float whint" id="whint"></div><div class="float wtip" id="wtip"></div><div class="wmasc" id="wmasc"></div><div class="float wkey" id="wkey"><span><i class="k cur"></i>Selected</span><span><i class="wbd ok">${CHIP_T}</i>Done</span><span><i class="wbd chg">!</i>Change asked</span><span><i class="wbd tbc">?</i>TBC</span></div><div class="float wtabs" id="wtabs"></div><aside class="float wcard" id="wcard"></aside><div class="wscrim" id="wscrim"></div></div>`;
     C.pv = new PlanView($('#stage'), pv => { const rr = clientRound(); if (!rr) return ''; let out = marksSvg(pv, C.plan, { noNotes: true, clientNotes: true }); const focus = C.wmode === 'sign' ? C.sel : null;
       const mine = rSigns(rr).filter(x => x.plan === C.plan); let top = '';
-      const phOnly = C.wmode === 'plan' && C.wall === 'ph' && C.phx && C.phOnly;
-      for (const x of mine) { if (phOnly && phOf(x) !== C.phx) continue; const d = decOf(rr, x.id), st = ckState(rr, x); const g = pinSvg(pv, x, { bad: false, dim: C.wmode === 'plan' && C.wall === 'ph' && C.phx && phOf(x) !== C.phx, hl: x.id === focus || (C.wall === 'ph' && C.wmode === 'plan' && x.id === C.hover), sc: x.id === focus ? 1.2 : 1, okInk: st === 'ok', chg: st === 'chg', tbc: st === 'wait' && wkUnsure(rr, x) }); if (x.id === focus) top = g; else out += g; if (d && d.pos && !d.posDone) { const pos = C.npd && C.npd.id === x.id ? C.npd.pos : d.pos; out += moveGhost(pv, x, pos, 'New position') + `<circle data-npos="${x.id}" cx="${pv.sx(pos[0])}" cy="${pv.sy(pos[1])}" r="16" fill="transparent" style="cursor:grab;pointer-events:all"><title>Drag to move the new position</title></circle>`; } }
+      for (const x of mine) { const d = decOf(rr, x.id), st = ckState(rr, x); const g = pinSvg(pv, x, { bad: false, soft: C.wmode === 'sign' && x.id !== focus, dim: C.wmode === 'plan' && C.wall === 'ph' && C.phx && phOf(x) !== C.phx, hl: x.id === focus || (C.wall === 'ph' && C.wmode === 'plan' && x.id === C.hover), sc: x.id === focus ? 1.2 : 1, okInk: st === 'ok', chg: st === 'chg', tbc: st === 'wait' && wkUnsure(rr, x) }); if (x.id === focus) top = g; else out += g; if (d && d.pos && !d.posDone) { const pos = C.npd && C.npd.id === x.id ? C.npd.pos : d.pos; out += moveGhost(pv, x, pos, 'New position') + `<circle data-npos="${x.id}" cx="${pv.sx(pos[0])}" cy="${pv.sy(pos[1])}" r="16" fill="transparent" style="cursor:grab;pointer-events:all"><title>Drag to move the new position</title></circle>`; } }
       /* in Phases and dates, the open phase's signs that aren't in this review show too, so every sign can be found (Vic, Dec 22) */
       if (C.wmode === 'plan' && C.wall === 'ph' && C.phx) { const inR = new Set(mine.map(x => x.id)); for (const x of S.signs.values()) if (x.plan === C.plan && x.t && !x.cadd && !inR.has(x.id) && phOf(x) === C.phx) out += pinSvg(pv, x, { bad: false, hl: x.id === C.hover }); }
       out += top;
@@ -404,7 +404,7 @@ function renderWalk() {
     $('#wzi').onclick = () => C.pv.zoomBy(1.4); $('#wzo').onclick = () => C.pv.zoomBy(1 / 1.4); $('#wzf').onclick = () => C.pv.fit(true);
   }
   const walk = $('#walk'); walk.dataset.mode = C.wmode; walk.classList.toggle('picking', !!(C.pick || C.wadd));
-  C.pv.inset = C.wmode === 'sign' ? (innerWidth <= 760 ? { l: 8, r: 8, t: 56, b: Math.round(innerHeight * .6) } : { l: 24, r: 552, t: 70, b: 24 }) : C.wmode === 'plan' ? (innerWidth <= 760 ? { l: 8, r: 8, t: 56, b: Math.round(innerHeight * .6) } : { l: 24, r: 552, t: 70, b: 84 }) : { l: 24, r: 24, t: 24, b: 24 };
+  C.pv.inset = C.wmode === 'sign' ? (innerWidth <= 760 ? { l: 8, r: 8, t: 56, b: Math.round(innerHeight * .6) } : { l: 24, r: 552, t: 70, b: (C.dockH || 360) + 40 }) : C.wmode === 'plan' ? (innerWidth <= 760 ? { l: 8, r: 8, t: 56, b: Math.round(innerHeight * .6) } : { l: 24, r: 552, t: 70, b: 84 }) : { l: 24, r: 24, t: 24, b: 24 };
   /* the plan: the current sign's, or the first */
   const cur = C.wmode === 'sign' && S.signs.get(C.sel); const want = cur ? cur.plan : (C.wkTab || (C.plan && list.some(s => s.plan === C.plan) ? C.plan : (list[0] || {}).plan)); C.wkTab = null;
   if (C.wmode !== C.wkMode) { if (C.wmode !== 'sign' && C.wkMode) setTimeout(() => C.pv && C.pv.fit(true), 0); C.wkMode = C.wmode; if (C.wmode !== 'sign') C.wkSel = null; }
@@ -423,15 +423,24 @@ function renderWalk() {
   const phOn = C.wmode === 'plan' && C.wall === 'ph';
   tabs.innerHTML = (pls.length > 1 ? `<span class="wfl">${pls.map(pl => { const l = list.filter(s => s.plan === pl.id); const dn = l.filter(s => ckState(r, s) !== 'wait').length; return `<button class="${pl.id === C.plan ? 'on' : ''}" data-wpl="${pl.id}">${esc(pl.name)} <small>${dn}/${l.length}</small></button>`; }).join('')}</span>` : '')
     + (hasPh ? `<button class="wphb${phOn ? ' on' : ''}" id="wphb" aria-pressed="${phOn}" data-tip="${phOn ? 'Back to every sign' : 'What’s in each phase, and when it’s installed'}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 4.5h5M5.5 8h5M9 11.5h4.5"/></svg>Phases and dates</button>` : '');
-  { const b = $('#wphb', tabs); if (b) b.onclick = () => { if (phOn) { C.wall = null; C.phOnly = false; } else { C.wmode = 'plan'; C.wall = 'ph'; C.sel = null; } C.phPin = C.hover = null; render(); }; }
+  { const b = $('#wphb', tabs); if (b) b.onclick = () => { if (phOn) { C.wall = null; } else { C.wmode = 'plan'; C.wall = 'ph'; C.sel = null; } C.phPin = C.hover = null; render(); }; }
   $$('[data-wpl]', tabs).forEach(b => b.onclick = () => { if (b.dataset.wpl === C.plan) return; C.wmode = 'plan'; C.sel = null; C.wkTab = b.dataset.wpl; render(); });
   const card = $('#wcard'), scrim = $('#wscrim');
   if (C.wmode === 'start' || C.wmode === 'end') { card.classList.remove('open'); scrim.classList.add('on'); scrim.classList.toggle('land', C.wmode === 'start'); scrim.innerHTML = C.wmode === 'start' ? wkStart(r, c, n) : wkEnd(r, c, list); wkBindPanel(r, list); }
-  else if (C.wmode === 'plan') { scrim.classList.remove('on', 'land'); scrim.innerHTML = ''; card.classList.add('open'); card.innerHTML = C.wall === 'ph' ? wkPhases(r, list) : wkAll(r, list); wkBindAll(r, list); }
+  else if (C.wmode === 'plan') { scrim.classList.remove('on', 'land'); scrim.innerHTML = ''; card.classList.add('open'); card.classList.remove('dk'); card.innerHTML = C.wall === 'ph' ? wkPhases(r, list) : wkAll(r, list); wkBindAll(r, list); }
   else { scrim.classList.remove('on', 'land'); scrim.innerHTML = ''; card.classList.add('open');
     /* stay put while answering the same sign; a new sign starts at the top (Vic, Dec 22) */
     const sc0 = card.querySelector('.wscroll'); const keep = sc0 && card.dataset.sid === (cur && cur.id) ? sc0.scrollTop : 0;
-    const wqk = JSON.stringify(C.wq || null); card.classList.toggle('still', card.dataset.sid === ((cur && cur.id) || '') && card.dataset.wq === wqk); card.dataset.wq = wqk; card.innerHTML = wkCard(r, cur, list); card.dataset.sid = (cur && cur.id) || ''; const sc1 = card.querySelector('.wscroll'); if (sc1 && keep) sc1.scrollTop = keep; wkBindCard(r, cur, list); }
+    const wqk = JSON.stringify(C.wq || null); card.classList.toggle('still', card.dataset.sid === ((cur && cur.id) || '') && card.dataset.wq === wqk); card.dataset.wq = wqk; card.innerHTML = wkCard(r, cur, list); card.classList.toggle('dk', !!card.querySelector('.wdock'));
+    /* slide the question in when it changes: from the right going forward, from the left going back (Vic, Dec 23) */
+    { const qs = [...card.querySelectorAll('.wdock .wst')], qi = qs.findIndex(e => e.classList.contains('on')), key = (cur && cur.id) + '|' + qi;
+      if (C.qKey && C.qKey !== key && qi >= 0) { const [ps, pq] = C.qKey.split('|'); const fw = ps !== String(cur && cur.id) ? true : qi > +pq; qs[qi].classList.add(fw ? 'qin-r' : 'qin-l'); }
+      C.qKey = key;
+      /* the red pill slides from the last question to this one (Vic, Dec 23) */
+      const ln = card.querySelector('.wqline'), pill = ln && ln.querySelector('.wqpill'), onb = ln && ln.querySelector('button.on');
+      if (pill && onb) { const to = { l: onb.offsetLeft, w: onb.offsetWidth }; const from = C.qPill || to; pill.style.transition = 'none'; pill.style.left = from.l + 'px'; pill.style.width = from.w + 'px'; void pill.offsetWidth; pill.style.transition = ''; pill.style.left = to.l + 'px'; pill.style.width = to.w + 'px'; C.qPill = to; } } card.dataset.sid = (cur && cur.id) || '';
+    /* the questions sit beside the card; keep the plan's signs clear of them (Vic, Dec 23) */
+    { const dk = card.querySelector('.wdock'); if (dk && innerWidth > 760) { const h = dk.offsetHeight; if (Math.abs(h - (C.dockH || 0)) > 8) { C.dockH = h; C.pv.inset = { ...C.pv.inset, b: h + 40 }; } } } const sc1 = card.querySelector('.wscroll'); if (sc1 && keep) sc1.scrollTop = keep; wkBindCard(r, cur, list); }
   C.pv.draw();
   if (C.wmode === 'sign' && !C.tourOn && !$('#wtour')) { let seen = 0; try { seen = localStorage.getItem('wm-tour-' + S.pid); } catch (e) { } if (!seen) setTimeout(() => wkTour(0), 700); }
 }
@@ -462,7 +471,7 @@ function convo(r, s, team) {
   const thread = x => { const ks = kids(x.id), op = C.cvOpen.has(x.id); return bub(x) + (ks.length ? (op ? ks.map(k => bub(k, 1)).join('') + `<button class="cvmore" data-cvkid="${x.id}">Hide replies</button>` : `<button class="cvmore" data-cvkid="${x.id}">${nOf(ks.length, 'reply').replace('replys', 'replies')} · latest from ${esc(nm(ks[ks.length - 1]))}</button>`) : ''); };
   const n = all.length + (nt ? 1 : 0);
   /* the notes say what a sign is and what's going on, so they sit at the top of the card. Replies stay folded until opened (Vic, Dec 23) */
-  return `<div class="cvw${fold ? ' fold' : ''}"><button class="cvhd" id="cvFold" aria-expanded="${!fold}"><span class="wl2">Notes${n ? `<sup>${n}</sup>` : ''}</span>${n ? CHEV : ''}</button>
+  return `<div class="cvw${fold ? ' fold' : ''}"><button class="cvhd" id="cvFold" aria-expanded="${!fold}"><span class="wl2">Notes${n > 1 ? `<sup>${n}</sup>` : ''}</span>${n ? CHEV : ''}</button>
     ${fold ? (nt || tops.length ? `<p class="cvpeek">${esc((nt ? (team ? s.note : cTxt) : tops[tops.length - 1].text) || '')}</p>` : '') : `<div class="cvl">${nt}${tops.map(thread).join('')}${!nt && !tops.length ? `<p class="cvnone">${team ? 'No notes yet.' : 'No notes on this sign.'}</p>` : ''}</div>
     ${writing ? `<div class="cvc">${re ? `<div class="cvto">Replying to ${esc(nm(re))}<button class="tlink mid" id="cvReX">Cancel</button></div>` : ''}
       <textarea class="fld" id="cvT" rows="2" placeholder="${re ? 'Write a reply' : team ? 'Add a note, or log what the client said' : 'Add a comment for Daymark'}"></textarea>
@@ -499,26 +508,36 @@ function wkWhoOnly(w) {
   return `<div class="w2who"><div class="w2l">${w ? 'Change who’s reviewing' : 'First, who’s reviewing?'}</div><div class="w2f"><label><span>Your name</span><input class="fld" id="wwn" autocomplete="name" placeholder="eg. Jane Doe" value="${esc(w ? w.name : '')}"></label><label><span>Your role <i>optional</i></span><input class="fld" id="wwr" placeholder="eg. Facilities manager" value="${esc(w ? w.role || '' : '')}"></label></div><p class="w2s">So Daymark knows whose answers are whose. Colleagues can use the same link and add their own name.</p></div>`;
 }
 function wkStart(r, c, n) {
-  /* the first thing a client sees (Vic, Dec 23): the project, what to do in three short steps, then a card with who you are,
-     how far you've got and one button. Everything else is small print */
-  const done = c.ok + c.chg; const p = proj(); const mins = Math.max(2, Math.round(n * .5)); const me = whoAmI();
-  const time = mins >= 60 ? `About ${Math.round(mins / 60 * 2) / 2} hours` : `About ${mins} minutes`;
-  return `<div class="wpanel wstart w2">
-    <header class="w2hd"><div><span class="wey">Sign review${r.name ? ' · ' + esc(r.name) : ''}</span>
-    <h1>${esc(p.name || 'Your project')}</h1>
-    <p class="wlead">Daymark has planned ${nOf(n, 'sign')}. Check where each one goes and what it says, and tell us what should change.</p></div>
-    <div class="w2hr"><span class="w2by">From <b>Daymark</b></span><span class="w2bc">Lost? Look for the beacon, top left</span></div></header>
-    <div class="w2g">
-      <div class="w2how"><div class="w2l">How it works</div>
-        <ol class="w2st"><li><b>1</b><span>Look at each sign<small>One at a time, with where it goes on the plan</small></span></li><li><b>2</b><span>Answer three questions<small>Right place? Right content? Anything else? Not sure? Pick TBC</small></span></li><li><b>3</b><span>Send it to Daymark<small>You can still change an answer afterwards</small></span></li></ol>
-        <p class="w2meta"><span>${time}</span><span>Saves as you go</span><span>Best on a laptop or desktop</span></p>
-        ${(() => { if (!wkHasPh()) return ''; const L = phases().filter(ph => [...S.signs.values()].some(x => x.t && !x.del && !x.cadd && phOf(x) === ph.id)); if (!L.length) return '';
-          return `<div class="w2ph"><div class="w2l">Phases and dates</div><ol>${L.map((ph, i) => `<li><span class="mono">${String(i + 1).padStart(2, '0')}</span><b>${esc(ph.name)}</b><span>${ph.due ? 'Installed by ' + esc(nzDate(ph.due)) : 'Date to come'}</span></li>`).join('')}</ol><button class="tlink" id="wphl">See what’s in each phase →</button></div>`; })()}</div>
-      <div class="w2card">${wkWhoOnly(me)}
-        ${done ? `<div class="wprog2"><div class="wpr2h"><span><b>${done} of ${n}</b> checked so far</span><span class="mono">${Math.round(done / n * 100)}%</span></div><div class="wbar2"><i style="width:${Math.max(1, done / n * 100)}%"></i></div></div>` : ''}
+  /* the client's landing (Vic, Dec 23, take 3): a designed page, not a form. The project and one clear action up top,
+     how it works in three columns, then the phases and their dates. Everything sits on one centred column with room around it */
+  const done = c.ok + c.chg; const p = proj(); const me = whoAmI();
+  const floors = new Set(rSigns(r).map(x => x.plan)).size;
+  const L = wkHasPh() ? phases().map(ph => ({ ph, n: [...S.signs.values()].filter(x => x.t && !x.del && !x.cadd && phOf(x) === ph.id).length })).filter(x => x.n) : [];
+  const fact = (v, l) => `<div class="w3f"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="wpanel wstart w3"><div class="w3in">
+    <section class="w3hero">
+      <div class="w3intro"><span class="w3ey">Sign review${r.name ? ' · ' + esc(r.name) : ''}</span>
+        <h1>${esc(p.name || 'Your project')}</h1>
+        <p class="w3lead">Welcome to our signage review portal. Please work through this round to verify placement, sign types, and messaging, adding feedback directly on any item that needs amendment.</p>
+        <div class="w3facts">${fact(n, n === 1 ? 'sign to review' : 'signs to review')}${floors > 1 ? fact(floors, 'floors') : ''}${done ? fact(Math.round(done / n * 100) + '%', 'checked so far') : ''}</div>
+      </div>
+      <div class="w3card w2card">${wkWhoOnly(me)}
+        ${done ? `<div class="wprog2"><div class="wpr2h"><span><b>${done} of ${n}</b> checked</span><span class="mono">${Math.round(done / n * 100)}%</span></div><div class="wbar2"><i style="width:${Math.max(1, done / n * 100)}%"></i></div></div>` : ''}
         <div class="wgoes">${me && !C.whoEdit ? '' : '<p class="wneed" id="wneed">Add your name to start.</p>'}<button class="wbtn pri" id="wgo"${me && !C.whoEdit ? '' : ' disabled'}>${done ? 'Carry on where you left off' : 'Start reviewing'} →</button>
         <button class="tlink mid wall" id="wplan">Or see every sign on the plan</button></div>${wkAlsoRev(r)}</div>
-    </div></div>`;
+    </section>
+    <section class="w3sec"><h2 class="w3h">How it works</h2>
+      <ol class="w3how">
+        <li><span class="w3n">1</span><b>Look at each sign</b><p>The tool shows you each sign in turn, marked where it goes on the plan.</p></li>
+        <li><span class="w3n">2</span><b>Answer three questions</b><p>Is it in the right place? Is the content right? Anything else? Not sure yet? Pick TBC.</p></li>
+        <li><span class="w3n">3</span><b>Submit it to Daymark</b><p>Submit your review when you’re done. You can still change an answer afterwards.</p></li>
+        <li class="w3bk"><span class="w3n w3bcn" aria-hidden="true"><svg viewBox="0 0 20 22" width="16" height="18"><path d="M6 1h8l5 20H1z" fill="currentColor"/></svg></span><b>Lost? Find the beacon</b><p>It sits in the top left the whole way through. Click it for help, or to pick up where you left off.</p></li>
+      </ol>
+    </section>
+    ${L.length ? `<section class="w3sec w3phs"><div class="w3phl"><h2 class="w3h">Phases and dates overview</h2><p>This project will be carried out in ${L.length === 1 ? 'one phase' : 'the following phases'}.</p></div>
+      <div><ol class="w3phr">${L.map(({ ph, n: k }, i) => `<li><span class="w3pn"><b>${esc(phNum(ph.id))}</b>${ph.desc ? `<small>${esc(ph.desc)}</small>` : ''}</span><span class="w3pc">${nOf(k, 'sign')}</span><span class="w3pd">${ph.due ? `<small>Installed by</small>${esc(nzDate(ph.due))}` : '<small>Date</small>To come'}</span></li>`).join('')}</ol><p class="w3phn">You’ll find a full breakdown of each phase and its dates in the review, under Phases and dates at the top left of the plan.</p></div></section>` : ''}
+    <footer class="w3foot"><span>Saves as you go, so you can stop and come back. Best on a laptop or desktop.</span><span>Questions? Get in touch with your Daymark designer.</span></footer>
+  </div></div>`;
 }
 function wkEnd(r, c, list) {
   const chg = list.filter(s => ckState(r, s) === 'chg'), wait = list.filter(s => ckState(r, s) === 'wait');
@@ -557,20 +576,28 @@ function wkCard(r, s, list) {
   const tbcP = f => k[f] === 'tbc' ? fol(`<p><b>Marked TBC.</b> Still being worked out? Daymark will follow up. Add a note if it helps, eg. waiting on the fit-out plan.</p><textarea class="fld" id="wct" rows="2" placeholder="Optional"></textarea><div class="wfr"><button class="tlink" id="wcs">Add note</button></div>`) : '';
   const has = f => f === 'fb' ? !!d.fb : !!k[f] && !(f === 'copy' && s.nc);
   /* one quiet link: Skip before answering, Clear after (Vic, Dec 22) */
-  const foot = (f, nextL, nextOn) => `<div class="wqf"><span class="wqfl">${has(f) ? `<button class="tlink wsk" data-wclr="${f}">Clear answer</button>` : `<button class="tlink wsk" ${f === 'fb' ? 'id="wnext"' : `data-wa="${f}|skip"`}>Skip question</button>`}</span>${nextOn ? `<button class="wnx" ${f === 'fb' ? 'id="wnext2"' : 'data-wq="next"'}>${nextL} →</button>` : ''}</div>`;
+  /* each question ends with Previous question (left) and Next question (right); clearing an answer is a small link
+     at the top right of the question (Vic, Dec 23). Next on an unanswered question skips it */
+  /* one pair of buttons for the whole review (Vic, Dec 23): Next works through the questions and on to the next sign,
+     Previous goes back, into the last sign's final question if you're on the first one. Next never marks anything skipped */
+  const foot = (f, nextL) => { const qi = steps.findIndex(([x]) => x === f), pq = steps[qi - 1], nq = steps[qi + 1];
+    const prev = pq ? `<button class="tlink wqprev" data-wq="${pq[0]}">← Previous</button>` : i > 0 ? `<button class="tlink wqprev" id="wprevq">← Previous</button>` : '<span></span>';
+    const nx = nq ? `<button class="wnx${has(f) ? '' : ' wnx-q'}" data-wq="${nq[0]}">Next →</button>` : `<button class="wnx${has(f) ? '' : ' wnx-q'}" id="wnext2">${nextL} →</button>`;
+    return `<div class="wqf">${prev}${nx}</div>`; };
+  const clr = f => has(f) ? `<button class="tlink wclr2" data-wclr="${f}">Clear answer</button>` : '';
   const body = f => f === 'loc' ? '<p class="wqhelp">The sign sits at the small dot under its code on the plan.</p>' + seg('loc', [['ok', 'Yes'], ['chg', 'No'], ['tbc', 'TBC']])
       + (k.loc === 'chg' ? (d.pos && !d.posDone
           ? `<div class="wfo2 done"><span class="wfo2t"><i class="wbd ok">${CHIP_T}</i>New position marked. Drag it on the plan to adjust.</span><span class="wfo2a"><button class="tlink" id="wmv">Move</button><button class="tlink" id="wmvx">Remove</button></span></div>`
           : C.pick ? `<div class="wfo2 live"><span class="wfo2t"><i class="wdotp"></i>Click the plan where it should go.</span><span class="wfo2a"><button class="tlink" id="wpx2">Cancel</button></span></div>`
           : `<div class="wfo2"><span class="wfo2t">Know where it should go?<small>Optional</small></span><span class="wfo2a"><button class="tlink strong" id="wmv">Mark a new position</button></span></div>`) : '') + (k.loc === 'tbc' ? (d.pos && !d.posDone ? `<div class="wfo2 done"><span class="wfo2t"><i class="wbd ok">${CHIP_T}</i>Possible spot marked. Drag it on the plan to adjust.</span><span class="wfo2a"><button class="tlink" id="wmv">Move</button><button class="tlink" id="wmvx">Remove</button></span></div>` : C.pick ? `<div class="wfo2 live"><span class="wfo2t"><i class="wdotp"></i>Click the plan where it might go.</span><span class="wfo2a"><button class="tlink" id="wpx2">Cancel</button></span></div>` : `<div class="wfo2"><span class="wfo2t">Know where it should go?<small>Optional</small></span><span class="wfo2a"><button class="tlink strong" id="wmv">Mark a possible position</button></span></div>`) : '') + tbcP('loc')
-      + foot('loc', 'Next question', k.loc === 'chg' || k.loc === 'tbc')
+      + `<button class="tlink wnnl${myDec(r, s.id).nn ? ' on' : ''}" id="wnnq" aria-pressed="${!!myDec(r, s.id).nn}">${myDec(r, s.id).nn ? `<i>${CHIP_T}</i>You’ve said this sign isn’t needed <u>Undo</u>` : 'This sign isn’t needed'}</button>`
+      + foot('loc', 'Next question')
     : f === 'copy' ? '<p class="wqhelp">The text, graphics and arrows on the sign.</p>' + seg('copy', [['ok', 'Yes'], ['chg', 'No'], ['tbc', 'TBC']])
       + (k.copy === 'chg' ? `<div class="wedit"><p class="wedh">Make it right. Changes save as you go.</p>${s.nc ? '' : `<div class="wl2">This sign says</div><textarea class="fld" id="wcp" rows="${Math.max(2, String(s.copy || '').split('\n').length)}" placeholder="Line by line, exactly as on the sign">${esc(s.copy || '')}</textarea>`}<div class="wl2">Graphics</div><textarea class="fld" id="wcg" rows="2" placeholder="eg. Pool pictogram, logo">${esc(s.gfx || '')}</textarea><div class="wl2">Arrows${s.dir ? ' <button class="tlink mid" data-wdir="">Clear</button>' : ''}</div><div class="tkarrp"><div class="compass2" role="group" aria-label="Arrows on the sign">${['nw', 'n', 'ne', 'w', '', 'e', 'sw', 's', 'se'].map(d => d ? `<button data-wdir="${d}" class="${dirsOf(s.dir).includes(d) ? 'on' : ''}" aria-pressed="${dirsOf(s.dir).includes(d)}">${arr(d, 14)}</button>` : '<span class="cmid" aria-hidden="true"></span>').join('')}</div><p class="help">${s.dir ? dirsOf(s.dir).map(d => ({ n: 'Up', ne: 'Up and right', e: 'Right', se: 'Down and right', s: 'Down', sw: 'Down and left', w: 'Left', nw: 'Up and left' })[d]).join(', ') + '.' : 'Pick any arrows that go on this sign.'}</p></div></div>` : '') + tbcP('copy')
-      + foot('copy', 'Next question', k.copy === 'chg' || k.copy === 'tbc')
+      + foot('copy', 'Next question')
     : seg('fb', [['none', 'No'], ['yes', 'Yes']], 'data-wfb', d.fb)
       + (d.fb === 'yes' ? fol(`<p><b>What would you like to tell us?</b></p><textarea class="fld" id="wct" rows="2" placeholder="${s.f ? 'Your answer to Daymark’s question, or anything else' : 'eg. Can this be bigger?'}"></textarea><div class="wfr"><button class="tlink" id="wcs">Add feedback</button></div>`) : '')
-      + `<button class="wnnq${myDec(r, s.id).nn ? ' on' : ''}" id="wnnq" aria-pressed="${!!myDec(r, s.id).nn}"><i>${myDec(r, s.id).nn ? CHIP_T : ''}</i><span>This sign isn’t needed<small>Let Daymark know it can come off the plan</small></span></button>`
-      + foot('fb', next ? 'Next sign' : 'Finish', true);
+      + foot('fb', next ? 'Next sign' : 'Finish');
   return `<div class="wtop"><button class="wprog" id="wlist" aria-expanded="${!!C.wl}"><b>Sign</b><sup>${i + 1}/${n}</sup> <svg viewBox="0 0 12 12" width="10" height="10"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button><span class="wcount mono">${c.ok + c.chg} done</span><button class="x" id="wx" aria-label="Close" title="Back to the start">×</button></div>
     <div class="wbar"><i class="ok" style="flex:${c.ok}"></i><i class="ch" style="flex:${c.chg}"></i><i style="flex:${c.wait}"></i></div>
     ${C.wl ? `<div class="wlist">${groups.map(g => `<div class="wlg">${esc(g.k)}</div>${g.l.map(x => `<button class="wli${x.id === s.id ? ' on' : ''}" data-wgo="${x.id}">${dot(x)}<span class="wpill xs${x.id === s.id ? ' cur' : ''}" style="--pc:${wkCol(x).c};--pt:${wkCol(x).t}">${esc(code(x))}</span>${ckState(r, x) === 'ok' ? '<i class="wbd ok">' + CHIP_T + '</i>' : ckState(r, x) === 'chg' ? '<i class="wbd chg">!</i>' : wkUnsure(r, x) ? '<i class="wbd tbc">?</i>' : ''}<span>${esc(wkName(x))}</span></button>`).join('')}`).join('')}</div>` : ''}
@@ -579,13 +606,19 @@ function wkCard(r, s, list) {
     <div class="wbx wbx-note wcv">${convo(r, s, false)}</div>
     ${wkOthers(r, s)}
     ${wkSaysGfx(s, gfx)}
+    <dl class="wdl2">${size ? `<dt>Size</dt><dd>${size}</dd>` : ''}${s.t && typeOf(s.t) ? `<dt>Faces</dt><dd>${esc((facesOf(s) || 'Single') + ' sided')}</dd>` : ''}${s.h ? `<dt>Height</dt><dd>${esc(s.h)} mm to the top</dd>` : hBySW(s) ? '<dt>Height</dt><dd>Set on site</dd>' : ''}</dl>
     ${s.photo ? `<div class="wbx wbx-photo"><div class="wl2">Reference</div><img src="${blobUrl(s.photo)}" alt="Reference" id="wph" title="Click to see it bigger"></div>` : ''}
     ${img ? `<div class="wpic"><img src="${blobUrl(img)}" alt=""></div>` : ''}
-    <dl class="wdl2">${size ? `<dt>Size</dt><dd>${size}</dd>` : ''}${s.h ? `<dt>Height</dt><dd>${esc(s.h)} mm to the top</dd>` : hBySW(s) ? '<dt>Height</dt><dd>Set on site</dd>' : ''}</dl>
     </div></div>
-    <div class="wans wsteps2">${steps.map(([f, q], j) => { const on = f === open, a0 = ans(f); return `<div class="wst${on ? ' on' : ''}${a0 ? ' done' : ''}"><button class="wsth" data-wq="${f}"${!on && a0 ? ' data-tip="Click to change or clear this answer"' : ''}><b>${j + 1}/${steps.length}</b><span>${q}</span>${!on && a0 ? `<em class="${/move|New|Needs/.test(a0) ? 'red' : ''}">${a0}</em>` : ''}</button>${on ? `<div class="wstb">${body(f)}</div>` : ''}</div>`; }).join('')}
+    <div class="wdock" role="region" aria-label="Questions for this sign"><div class="wans wsteps2">${steps.map(([f, q], j) => { const on = f === open, a0 = ans(f); return `<div class="wst${on ? ' on' : ''}${a0 ? ' done' : ''}"><button class="wsth" data-wq="${f}"${!on && a0 ? ' data-tip="Click to change or clear this answer"' : ''}><b>${j + 1}/${steps.length}</b><span>${q}</span>${!on && a0 ? `<em class="${/move|New|Needs/.test(a0) ? 'red' : ''}">${a0}</em>` : ''}</button>${on ? `<div class="wstb">${clr(f)}${body(f)}</div>` : ''}</div>`; }).join('')}
       </div>
-    <div class="wnav"><button class="tlink mid" id="wprev"${i <= 0 ? ' disabled' : ''}>← Back</button><button class="tlink mid" id="wskip">${i < n - 1 ? 'Skip this sign →' : 'Go to the end →'}</button></div>`;
+    ${(() => { const qi = Math.max(0, steps.findIndex(([f]) => f === open));
+      /* one question at a time; a rail on the dock's edge flips between them, each tab coloured by its answer (Vic, Dec 23) */
+      const QI = { loc: '<path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 1 0-9 0c0 3.6 4.5 7.8 4.5 7.8z"/><circle cx="8" cy="6.7" r="1.6"/>', copy: '<text x="8" y="11.6" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor" stroke="none" font-family="Suisse Intl, sans-serif">Aa</text>', fb: '<path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/>' };
+      const QL = { loc: 'Location', copy: 'Content', fb: 'Feedback' };
+      const tone = f => f === 'fb' ? (ans(f) === 'Added' ? 'note' : ans(f) === 'No' ? 'ok' : '') : (k[f] === 'ok' || k[f] === 'chg' || k[f] === 'tbc') ? k[f] : '';
+      return `<nav class="wqline" aria-label="Questions for this sign"><span class="wqpill" aria-hidden="true"></span>${steps.map(([f], j) => `<button class="${j === qi ? 'on' : ''}${ans(f) ? ' did' : ''}" data-wq="${f}" aria-current="${j === qi}">${QL[f]}</button>`).join('')}</nav>`; })()}
+    <div class="wnav"><button class="tlink mid" id="wprev"${i <= 0 ? ' disabled' : ''}>← Back</button><button class="tlink mid" id="wskip">${i < n - 1 ? 'Skip this sign →' : 'Go to the end →'}</button></div></div>`;
 }
 function wkBindCard(r, s, list) {
   if (s.cadd) return wkBindNew(r, s, list);
@@ -617,6 +650,7 @@ function wkBindCard(r, s, list) {
   on('wmvx', () => { const rr = R_(); decPatch(rr, s.id, { pos: undefined }); toast('New position removed.'); render(); });
   on('wnnq', () => { const rr = R_(); const d0 = myDec(rr, s.id); decPatch(rr, s.id, { nn: d0.nn ? undefined : 'yes' }); if (!d0.nn) toast('Thanks. Daymark can see it now.'); render(); });
   on('wnext', after); on('wnext2', after);
+  on('wprevq', () => { const p = list[i - 1]; if (!p) return; wkGo(p); C.wq = [p.id, 'fb']; render(); });
   $$('[data-wfb]', $('#wcard')).forEach(b => b.onclick = () => { const rr = R_(); const d0 = myDec(rr, s.id); if (d0.fb === b.dataset.wfb) return clearA('fb'); decPatch(rr, s.id, { fb: b.dataset.wfb });
     if (b.dataset.wfb === 'none') { C.wq = null; setTimeout(after, 250); } else { C.wq = [s.id, 'fb']; render(); setTimeout(() => { const x = $('#wct'); if (x) x.focus(); }, 40); } });
   on('wprev', () => { C.wq = null; wkGo(list[i - 1]); }); on('wskip', () => { C.wq = null; wkGo(list[i + 1] || null); });
@@ -694,8 +728,10 @@ function wkMascot() {
     plan: IC('<path d="M6 4.5h7M6 8h7M6 11.5h7"/><circle cx="3.2" cy="4.5" r=".6" fill="currentColor"/><circle cx="3.2" cy="8" r=".6" fill="currentColor"/><circle cx="3.2" cy="11.5" r=".6" fill="currentColor"/>'),
     /* phases: bars staggered along a timeline, like a programme */
     phases: IC('<path d="M2.5 4.5h5M5.5 8h5M9 11.5h4.5"/>'),
-    end: CHIP_T };
-  const items = [['add', MI.add, 'Add a sign we’ve missed', ''], ...(todo ? [['next', MI.next, 'Next sign to check', esc(code(todo)) + ' · ' + esc(wkName(todo))]] : []), ['plan', MI.plan, 'List of all signs', ''], ['phases', MI.phases, 'Phases and dates', ''], ['end', MI.end, 'Finish and send', '']];
+    end: CHIP_T,
+    home: IC('<path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h8V6.5"/>') };
+  /* the next sign comes first and in red, so a lost client is one click from carrying on (Vic, Dec 23) */
+  const items = [...(todo ? [['next', MI.next, 'Next sign to check', esc(code(todo)) + ' · ' + esc(wkName(todo))]] : []), ['add', MI.add, 'Add a sign we’ve missed', ''], ['plan', MI.plan, 'List of all signs', ''], ['phases', MI.phases, 'Phases and dates', ''], ['end', MI.end, 'Finish and send', ''], ['home', MI.home, 'Home', 'Your name and how it works']];
   const quiet = [['tour', 'Show me around'], ['help', 'How this works']];
   el.innerHTML = `<button class="wmbtn" id="wmbtn" title="The beacon" aria-label="Open the beacon" aria-expanded="${open}">${MASCOT(look ? 'look' : C.masc === 'thanks' ? 'thanks' : open ? 'look' : '', !!(open || look || C.masc))}</button>
     ${open ? `<div class="wmfan" role="menu">${items.map(([k, ic, l, sub], n) => `<button role="menuitem" data-wm="${k}" style="--d:${n * 45}ms;--n:${n};--r:${-n * 3}deg"><i>${ic}</i><span>${l}${sub ? `<small>${sub}</small>` : ''}</span></button>`).join('')}<div class="wmq" style="--n:${items.length}">${quiet.map(([k, l]) => `<button role="menuitem" data-wm="${k}">${l}</button>`).join('<span aria-hidden="true">·</span>')}</div></div>`
@@ -708,6 +744,7 @@ function wkMascot() {
     if (k === 'add') { C.wadd = true; C.pick = null; if (C.wmode !== 'sign' && C.wmode !== 'plan') C.wmode = 'plan'; render(); }
     else if (k === 'plan') { C.wmode = 'plan'; C.wall = null; C.sel = null; render(); }
     else if (k === 'phases') { C.wmode = 'plan'; C.wall = 'ph'; C.sel = null; render(); }
+    else if (k === 'home') { C.wmode = 'start'; C.sel = null; render(); }
     else if (k === 'next') wkGo(todo);
     else if (k === 'end') { C.wmode = 'end'; render(); }
     else if (k === 'tour') { if (C.wmode !== 'sign') wkGo(todo || ckOrder(clientRound())[0]); setTimeout(() => wkTour(0), 600); }
@@ -822,7 +859,7 @@ function wkSaysGfx(s, gfx) {
   const br = t => esc(t).replace(/\n/g, '<br>');
   const gl = cls => gfx.length ? `<div class="wgfx3 ${cls}">${gfx.join('')}</div>` : '';
   /* both cards the same size and weight, whatever's in them (Vic, Dec 22) */
-  return `<div class="wbx wbx-says"><div class="wl2">This sign says</div><p class="wsays2">${s.nc ? '<span class="wph">No text on this sign</span>' : s.copy ? br(s.copy) : 'Text to come'}</p>${!s.nc && s.copyB ? `<div class="wl2 wl2b">Other side</div><p class="wsays2">${br(s.copyB)}</p>` : ''}${!s.nc && s.tr ? `<div class="wl2 wl2b">${esc(s.trLang || 'Translation')}</div><p class="wsays2">${br(s.tr)}</p>` : ''}${s.nc || s.tr ? '' : C.trAdd === s.id ? `<div class="wtrf"><input class="fld" id="wtrl" placeholder="Language, eg. Te reo Māori"><textarea class="fld" id="wtrt" rows="2" placeholder="The translation, line by line"></textarea><div class="wfr wfr2"><button class="tlink" id="wtrx">Cancel</button><button class="wnx" id="wtrs">Add translation</button></div></div>` : '<button class="tlink wtra" id="wtra">+ Add a translation</button>'}</div>
+  return `<div class="wbx wbx-says"><div class="wl2">This sign says</div>${s.nc ? '<p class="wsays2 wnc" aria-label="No text">–</p><p class="wncap">No text required on this sign</p>' : `<p class="wsays2">${s.copy ? br(s.copy) : 'Text to come'}</p>`}${!s.nc && s.copyB ? `<div class="wl2 wl2b">Other side</div><p class="wsays2">${br(s.copyB)}</p>` : ''}${!s.nc && s.tr ? `<div class="wl2 wl2b">${esc(s.trLang || 'Translation')}</div><p class="wsays2">${br(s.tr)}</p>` : ''}${s.nc || s.tr ? '' : C.trAdd === s.id ? `<div class="wtrf"><input class="fld" id="wtrl" placeholder="Language, eg. Te reo Māori"><textarea class="fld" id="wtrt" rows="2" placeholder="The translation, line by line"></textarea><div class="wfr wfr2"><button class="tlink" id="wtrx">Cancel</button><button class="wnx" id="wtrs">Add translation</button></div></div>` : '<button class="tlink wtra" id="wtra">+ Add a translation</button>'}</div>
     <div class="wbx wbx-says wgfxb"><div class="wl2">Graphics</div>${gl('big') || `<p class="wsays2">${s.nc ? 'Graphics to come' : 'No graphics'}</p>`}</div>`;
 }
 
@@ -852,7 +889,7 @@ function wkPhaseLine(s) {
 function wkPhaseChip(s) {
   if (!wkHasPh() || s.cadd) return '';
   const p = phases().find(x => x.id === phOf(s)); if (!p) return '';
-  return `<button class="wchip ph" data-gophase="${p.id}" title="See this phase"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 4.5h5M5.5 8h5M9 11.5h4.5"/></svg>${esc(p.name)}<span>${p.due ? 'Install by ' + esc(nzDate(p.due)) : 'Date to come'}</span></button>`;
+  return `<button class="wchip ph" data-gophase="${p.id}" title="See this phase"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 4.5h5M5.5 8h5M9 11.5h4.5"/></svg>${esc(phNum(p.id))}<span>${p.due ? 'Install by ' + esc(nzDate(p.due)) : 'Date to come'}</span></button>`;
 }
 const wkViewTabs = () => wkHasPh() ? `<div class="wvtabs" role="tablist"><button role="tab" data-wall="" aria-selected="${C.wall !== 'ph'}">All signs</button><button role="tab" data-wall="ph" aria-selected="${C.wall === 'ph'}">Phases and dates</button></div>` : '';
 function wkPhStage(p, l) {
@@ -867,7 +904,8 @@ function wkPhases(r, list) {
   const all = [...new Map([...list.filter(x => !x.cadd), ...[...S.signs.values()].filter(x => x.t && !x.cadd)].map(x => [x.id, x])).values()];
   const L = phases().map(p => ({ p, l: all.filter(x => phOf(x) === p.id) })).filter(g => g.l.length);
   /* opens the first unfinished phase the first time; after that every phase can be closed, the first included */
-  if (C.phx === undefined || (C.phx && !L.some(g => g.p.id === C.phx))) C.phx = (L.find(g => wkPhStage(g.p, g.l)[0] !== 'done') || L[0] || {}).p?.id || null;
+  /* every phase starts closed; the client opens the one they want (Vic, Dec 23) */
+  if (C.phx === undefined || (C.phx && !L.some(g => g.p.id === C.phx))) C.phx = null;
   const st = pj.statusOn !== false && pj.status ? `<div class="wbx wbx-note wphnote"><div class="wl2">Where we’re up to${pj.statusAt ? ` <span>${esc(fmtDateY(pj.statusAt))}</span>` : ''}</div><p>${esc(pj.status)}</p></div>` : '';
   const rank = x => Math.max(0, STAT.indexOf(x.st || 'Draft'));
   const body = (p, l) => {
@@ -887,13 +925,12 @@ function wkPhases(r, list) {
     const sRow = x => { const c = wkCol(x), [k, lab] = stOf(x); return `<li class="wpsr${C.hover === x.id ? ' on' : ''}" data-phs="${x.id}" title="Show it on the plan"><span class="wpill xs" style="--pc:${c.c};--pt:${c.t}">${esc(code(x))}</span><span class="wpsn"><b>${x.what ? esc(x.what) : x.nc ? 'No wording' : x.copy ? esc(String(x.copy).replace(/\n+/g, ' / ')) : 'Text to come'}</b><small>${esc(wkPlace(x))}</small></span><span class="wpss ${k}">${lab}</span></li>`; };
     const grp = (key, pill, name, l) => { const op = C.phty && C.phty.has(p.id + '|' + key); return `<li class="wptg${op ? ' open' : ''}"><button class="wptr" data-phty="${p.id}|${key}" aria-expanded="${op}">${pill}<span class="wptn">${name}</span><span class="wptc mono">${l.length}</span><svg class="chev" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>${op ? `<ul class="wpsl">${l.slice().sort(byCode).map(sRow).join('')}</ul>` : ''}</li>`; };
     const rows = groups.map(g => { const c = wkCol(g.l[0]); return grp(g.t.letter, `<span class="wpill xs" style="--pc:${c.c};--pt:${c.t}">${esc(g.t.letter)}</span>`, esc(g.t.name || 'Sign'), g.l); }).join('') + (other ? grp('_', '<span class="wpill xs">–</span>', 'Other signs', l.filter(x => !x.t || !typeOf(x.t))) : '');
-    const only = !!C.phOnly;
-    return `<div class="wponly"><button class="tog${only ? ' on' : ''}" id="wphonly" aria-pressed="${only}"><i></i>Show only this phase on the plan</button><small>${only ? 'Other signs are hidden.' : 'Other signs are faded.'}</small></div>${steps}<div class="wl2 wpwh">What’s in it</div><ul class="wpty">${rows}</ul><p class="wphint">Click a sign to find it on the plan.</p>`;
+    return `${steps}<div class="wl2 wpwh">What’s in it</div><ul class="wpty">${rows}</ul><p class="wphint">Signs in other phases are faded on the plan. Click a sign to find it.</p>`;
   };
   return `<div class="wtop"><span class="wprog"><b>Phases</b><sup>${L.length}</sup></span><span class="wcount mono">${all.length} signs</span><button class="x" id="wx" aria-label="Close" title="Back to the start">×</button></div>${wkViewTabs()}
     <div class="wscroll"><div class="wph">${st}
       ${L.map(({ p, l }, i) => { const [k, lab] = wkPhStage(p, l); const op = p.id === C.phx; return `<section class="wpc${op ? ' open' : ''}">
-        <button class="wpch" data-phx="${p.id}" aria-expanded="${op}"><span class="wpn mono">${String(i + 1).padStart(2, '0')}</span><span class="wpnm"><b>${esc(p.name)}</b><small>${l.length} sign${l.length === 1 ? '' : 's'} · ${p.due ? 'install by ' + esc(nzDate(p.due)) : 'date to come'}</small>${p.desc ? `<em class="wpdesc">${esc(p.desc)}</em>` : ''}</span><span class="wtlb ${k}">${lab}</span></button>
+        <button class="wpch" data-phx="${p.id}" aria-expanded="${op}" title="${op ? 'Close' : 'Open'} this phase"><span class="wpnm"><b>${esc(phNum(p.id))}</b><small>${l.length} sign${l.length === 1 ? '' : 's'} · ${p.due ? 'install by ' + esc(nzDate(p.due)) : 'date to come'}</small>${p.desc ? `<em class="wpdesc">${esc(p.desc)}</em>` : ''}</span><span class="wpr"><span class="wtlb ${k}">${lab}</span><svg class="wpcv" viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></button>
         ${op ? `<div class="wpcb">${body(p, l)}</div>` : ''}</section>`; }).join('')}
     </div></div>
     <div class="wnav"><button class="wnx" id="wtgo2">${ckCounts(r).ok + ckCounts(r).chg ? 'Carry on' : 'Start with the first'} →</button><button class="tlink mid" id="wtend2">Finish</button></div>`;
@@ -906,7 +943,6 @@ function wkBindAll(r, list) {
   $$('[data-phs]', $('#wcard')).forEach(li => { li.onmouseenter = () => { if (!C.phPin) { C.hover = li.dataset.phs; C.pv && C.pv.draw(); } }; li.onmouseleave = () => { if (!C.phPin) { C.hover = null; C.pv && C.pv.draw(); } };
     li.onclick = () => { const x = S.signs.get(li.dataset.phs); if (!x) return; C.phPin = C.hover = x.id; const go = () => wkZoomTo(x);
       if (x.plan !== C.plan) { C.wkTab = x.plan; const y = ($('#wcard .wscroll') || {}).scrollTop || 0; render(); const sc = $('#wcard .wscroll'); if (sc) sc.scrollTop = y; setTimeout(go, 80); } else { $$('.wpsr.on', $('#wcard')).forEach(e => e.classList.remove('on')); li.classList.add('on'); C.pv && C.pv.draw(); go(); } }; });
-  { const b = $('#wphonly', $('#wcard')); if (b) b.onclick = () => { C.phOnly = !C.phOnly; const y = ($('#wcard .wscroll') || {}).scrollTop || 0; render(); const sc = $('#wcard .wscroll'); if (sc) sc.scrollTop = y; }; }
   $$('[data-phx]', $('#wcard')).forEach(b => b.onclick = () => { const id = b.dataset.phx; C.phx = C.phx === id ? null : id; C.phPin = C.hover = null;
     /* show a floor that has signs in this phase */
     if (C.phx) { const here = [...S.signs.values()].some(x => x.plan === C.plan && phOf(x) === C.phx); if (!here) { const s1 = [...S.signs.values()].find(x => x.t && phOf(x) === C.phx && x.plan); if (s1) C.wkTab = s1.plan; } }
@@ -939,3 +975,5 @@ function wkTour(i) {
   const sk = $('#wtskip'); if (sk) sk.onclick = done;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#wtour')) { C.tourOn = false; try { localStorage.setItem('wm-tour-' + S.pid, '1'); } catch (x) { } $('#wtour').remove(); } });
+
+
