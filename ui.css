@@ -4425,3 +4425,203 @@ img{object-position:center}
 .tkphadd small{display:block;margin-top:3px;font-size:12px;color:var(--mid)}
 .tkphadd:hover,#tkphz.drop .tkphadd{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
 #tkphz.drop{outline:2px solid var(--ink);outline-offset:4px;border-radius:10px}
+/* notes at the top of the review card, compact (Vic, Dec 23) */
+.wcv{padding-top:2px}
+.cvhd{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;padding:0;cursor:pointer;color:var(--ink)}
+.cvhd svg{width:11px;height:11px;transition:transform .15s}
+.cvw.fold .cvhd svg{transform:rotate(-90deg)}
+.cvw .cvl{margin:8px 0 6px}
+.cvpeek{margin:6px 0 0;font-size:13.5px;color:var(--mid);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cvmore{align-self:flex-start;margin:-2px 0 2px 20px;border:0;background:none;padding:2px 0;font:inherit;font-size:12.5px;color:var(--mid);cursor:pointer}
+.cvb.cl+.cvmore{align-self:flex-end;margin:-2px 20px 2px 0}
+.cvmore:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.cvadd{font-size:13px;margin-top:2px}
+.cvbt{display:flex;align-items:center;gap:14px}
+
+/* ---------- client landing (Vic, Dec 23): a page of its own, framed like the Projects page ---------- */
+.wscrim.land{background:var(--off);backdrop-filter:none;padding:16px;align-items:stretch;justify-content:stretch}
+.wscrim.land>.wpanel.w2{width:100%;max-width:none;min-height:100%;margin:0;padding:0;border:1px solid var(--ink);box-sizing:border-box;display:flex;flex-direction:column}
+.w2 .w2hd{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;padding:28px 40px 26px;border-bottom:1px solid var(--ink)}
+.w2 .w2hd .wey{display:block;margin:0;padding:0;border:0;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mid)}
+.w2 .w2hd h1{font-size:48px;line-height:1.04;margin:12px 0 10px;letter-spacing:-.02em;font-weight:400}
+.w2 .w2hd .wlead{margin:0;max-width:620px;font-size:17px;color:var(--ink)}
+.w2 .w2hr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:13px;color:var(--mid);white-space:nowrap;text-align:right}
+.w2 .w2by b{color:var(--red);font-weight:600;letter-spacing:.02em}
+.w2 .w2g{flex:1;border-top:0!important;padding:32px 40px 40px;grid-template-columns:minmax(0,1fr) 420px;gap:56px;align-content:start}
+.w2 .w2top{display:none}
+@media (max-width:860px){.w2 .w2hd{flex-direction:column;align-items:flex-start;padding:22px 20px 20px}.w2 .w2hr{align-items:flex-start;text-align:left}.w2 .w2hd h1{font-size:34px}.w2 .w2g{padding:22px 20px 28px;grid-template-columns:1fr;gap:28px}}
+:root[data-theme=red] .w2 .w2by b{color:#0B0B0B}
+.cved{margin-top:6px}.cved textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px}
+.cved .cvf{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.cvb .cva [data-cvedit]{opacity:0;transition:opacity .12s}
+.cvb:hover .cva [data-cvedit],.cvb .cva [data-cvedit]:focus{opacity:1}
+@media (hover:none){.cvb .cva [data-cvedit]{opacity:1}}
+
+/* ---------- Production: reorder phases, drag signs between phases, Move signs picker (Vic, Dec 23) ---------- */
+.p2grip{display:inline-flex;align-items:center;justify-content:center;width:16px;height:22px;color:var(--mid);opacity:.35;cursor:grab;flex:none;border-radius:4px;transition:opacity .12s}
+.p2grip:hover{opacity:1;background:var(--hover)}
+.p2grip:active{cursor:grabbing}
+.p2tl .p2lab{position:relative}
+.p2tl .p2grip{position:absolute;left:-22px;top:2px;opacity:0}
+.p2tl:hover .p2grip{opacity:.45}.p2tl .p2grip:hover{opacity:1}
+.p2head{position:relative}
+.p2head .p2grip{position:absolute;left:-22px;top:50%;transform:translateY(-50%);opacity:0}
+.p2head:hover .p2grip{opacity:.45}.p2head .p2grip:hover{opacity:1}
+@media (hover:none){.p2tl .p2grip,.p2head .p2grip{opacity:.45}}
+.p2head .p2act{display:flex;align-items:center;gap:12px}
+.p2head .p2more,.p2 .prw .p2more{width:32px;height:28px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink);cursor:pointer;font:600 15px/1 var(--sans);letter-spacing:.05em}
+.p2head .p2more:hover,.p2 .prw .p2more:hover{border-color:var(--rule);background:var(--hover)}
+.p2 .prw.pt[draggable=true]{cursor:grab}
+.p2 .prw.pt[draggable=true] button,.p2 .prw.pt[draggable=true] a{cursor:pointer}
+.p2 .prw.ps[draggable=true]{cursor:grab}
+.p2 .dragging{opacity:.4}
+/* drop feedback */
+.p2sec.p2drop-on{outline:2px solid var(--ink);outline-offset:6px;border-radius:2px;background:var(--hover)}
+.p2tl.p2drop-on{background:var(--hover);box-shadow:inset 3px 0 0 var(--ink)}
+.p2sec.p2drop-a,.p2tl.p2drop-a{box-shadow:0 3px 0 var(--ink)}
+.p2sec.p2drop-b,.p2tl.p2drop-b{box-shadow:0 -3px 0 var(--ink)}
+.p2dragsg .p2sec:not(.p2drop-on) .p2head h2::after{content:'Drop here';margin-left:14px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mid);border:1px dashed var(--mid);border-radius:4px;padding:3px 7px;vertical-align:middle}
+.p2dragsg .p2sec.p2drop-on .p2head h2::after{content:'Move here';margin-left:14px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--paper,#fff);background:var(--ink);border-radius:4px;padding:3px 7px;vertical-align:middle}
+.p2 .p2foot .p2fr{display:flex;justify-content:flex-end;align-items:center}
+.p2 .pempty.p2drop{border:1px dashed var(--rule);border-radius:8px;padding:22px;text-align:center;margin-top:12px}
+/* the signs inside an open sign type get their own header, so the columns read */
+.p2 .prw.p2sh{min-height:0;background:none;cursor:default;padding-top:8px;padding-bottom:6px;font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mid);border-bottom:1px solid var(--rule)}
+.p2 .prw.p2sh>span{font:inherit;color:inherit}
+/* type names wrap rather than cut off */
+.p2 .prw.pt .tyn b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+.p2 .p2tl .p2go{white-space:normal;text-align:left;line-height:1.3}
+/* Move signs picker */
+.mbox.mover{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column}
+.mover .mvlead{margin:4px 0 14px;color:var(--mid);font-size:14px}
+.mover .mvtabs{display:inline-flex;margin-bottom:12px;align-self:flex-start}
+.mover .mvq{margin-bottom:10px;width:100%;box-sizing:border-box}
+.mover .mvl{flex:1;min-height:200px;overflow:auto;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.mover .mvg,.mover .mvs{display:grid;grid-template-columns:22px minmax(0,1fr) 44px minmax(0,1fr);gap:12px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--rule);cursor:pointer}
+.mover .mvs{grid-template-columns:22px 64px minmax(0,1fr) 150px;padding:8px 6px}
+.mover .mvg:hover,.mover .mvs:hover{background:var(--hover)}
+.mover .mvg.on,.mover .mvs.on{background:var(--hover)}
+.mover .mvg .nm{display:flex;align-items:center;gap:8px;min-width:0}
+.mover .mvg .nm small{color:var(--mid);font-size:12.5px}
+.mover .mvg .n{text-align:right;color:var(--mid)}
+.mover .ph{color:var(--mid);font-size:13px;text-align:right}
+.mover .mvg.part input{accent-color:var(--mid)}
+.mover .mvgh{padding:14px 6px 6px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mid)}
+.mover .mvnone{padding:24px 6px;color:var(--mid)}
+.mover .mvfoot{display:flex;align-items:center;gap:12px;margin-top:14px}
+.mover .mvn{flex:1;font-size:14px}
+.mover .mvto{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mid)}
+@media (max-width:640px){.mover .mvfoot{flex-wrap:wrap}.mover .mvg{grid-template-columns:22px minmax(0,1fr) 36px}.mover .mvg .ph{grid-column:2/-1;text-align:left}}
+/* three kinds of date on the programme (Vic, Dec 23) */
+.p2 .p2bar.dm{border:1.2px dashed var(--ink);background:transparent;border-radius:5px 0 0 5px}
+.p2 .p2bar.dm.late{border-color:var(--red)}
+.p2 .p2bar.sw{border-style:solid;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.p2 .p2bar.dm+.p2bar.sw{border-radius:0 5px 5px 0;border-left:0}
+.p2 .p2bar.sw.done{background:var(--ink)}
+.p2 .p2art{position:absolute;top:50%;width:3px;height:22px;transform:translate(-1.5px,-50%);background:var(--ink);border:0;padding:0;border-radius:2px;cursor:pointer;z-index:3}
+.p2 .p2art::after{content:'';position:absolute;inset:-4px -6px}
+.p2 .p2art.late{background:var(--red)}
+.p2 .p2art.done{background:var(--mid)}
+.p2 .p2dt.late{color:var(--red)}
+.p2 .p2add{display:flex;gap:6px;align-items:center;color:var(--mid)}
+.p2 .p2add button{border:0;background:none;padding:0;font:inherit;color:var(--mid);cursor:pointer}
+.p2 .p2add button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.p2 .p2op{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed var(--ink);z-index:1}
+.p2 .p2opl{position:absolute;bottom:2px;transform:translateX(5px);border:0;background:var(--off,transparent);padding:0 2px;font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink);cursor:pointer;white-space:nowrap;z-index:3}
+.p2 .p2opl:hover{text-decoration:underline;text-underline-offset:3px}
+.p2 .p2foot .p2lab{display:flex;gap:18px;flex-wrap:wrap}
+.p2 .p2foot .p2fr{gap:22px;justify-content:space-between}
+.p2 .p2leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mid)}
+.p2 .p2leg>span{display:inline-flex;align-items:center;gap:6px}
+.p2 .p2leg .lg{display:inline-block;width:22px;height:8px;border-radius:4px;box-sizing:border-box}
+.p2 .p2leg .lg.dm{border:1.2px dashed var(--ink)}
+.p2 .p2leg .lg.sw{border:1.2px solid var(--ink);background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.p2 .p2leg .lg.ar{width:3px;height:14px;background:var(--ink);border-radius:2px}
+.p2 .p2leg .lg.op{width:0;height:14px;border-left:1.5px dashed var(--ink);border-radius:0}
+.p2 .p2meta{grid-template-columns:repeat(4,minmax(0,170px)) minmax(0,1fr)!important}
+.p2 .p2meta .pe.late{color:var(--red)}
+@media (max-width:1100px){.p2 .p2meta{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+:root[data-theme=red] .p2 .p2art.late{background:#0B0B0B}:root[data-theme=red] .p2 .p2dt.late,:root[data-theme=red] .p2 .p2meta .pe.late{color:#0B0B0B}
+.p2 .prw.p2sh *{font:inherit!important;color:inherit!important;text-transform:inherit}
+.p2 .prw.p2sh:hover{background:none}
+.p2 .p2opl.r{transform:translateX(calc(-100% - 5px))}
+.p2 .p2foot .p2fall{position:static}
+.mover .mvg{grid-template-columns:22px minmax(0,1fr) 40px 190px}
+.mover .mvg .nm small{white-space:nowrap}
+
+/* ---------- Production breathing room (Vic, Dec 23: "don't make things so hectic") ----------
+   The signs inside an open sign type sit on one flat grid with its own header, so every column lines up */
+.p2 .psub .prw.ps{display:grid!important;grid-template-columns:28px 64px minmax(0,1.7fr) minmax(0,1fr) 120px 170px 96px minmax(0,.8fr) 36px!important;column-gap:20px!important;row-gap:2px;align-items:center!important;padding:14px 8px 14px 0!important;min-height:0!important}
+.p2 .psub .prw.ps>span:nth-child(2){display:none}
+.p2 .psub .prw.ps .sc,.p2 .psub .prw.ps .zh,.p2 .psub .prw.ps .hs,.p2 .psub .prw.ps .is{display:contents!important}
+.p2 .psub .prw.ps>.ck,.p2 .psub .prw.ps>.ckh{grid-column:1;grid-row:1;justify-self:center}
+.p2 .psub .prw.ps .cd{grid-column:2;grid-row:1;font:500 13px var(--mono)}
+.p2 .psub .prw.ps .sc>.ie{grid-column:3;grid-row:1;font-size:14.5px;line-height:1.35}
+.p2 .psub .prw.ps .sc>.nt{grid-column:3;grid-row:2;font-size:12.5px;color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.p2 .psub .prw.ps .zn{grid-column:4;grid-row:1;font-size:13.5px;color:var(--mid);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p2 .psub .prw.ps .hc{grid-column:5;grid-row:1;font-size:13.5px;min-width:0}
+.p2 .psub .prw.ps .cellb,.p2 .psub .prw.ps .sth{grid-column:6;grid-row:1;justify-self:start}
+.p2 .psub .prw.ps .inst,.p2 .psub .prw.ps .insth{grid-column:7;grid-row:1}
+.p2 .psub .prw.ps .sn{grid-column:8;grid-row:1;font-size:13.5px;min-width:0}
+.p2 .psub .prw.ps .opc{grid-column:9;grid-row:1;justify-self:end}
+.p2 .psub .prw.ps.p2sh{padding:10px 8px 8px 0!important;border-bottom:1px solid var(--rule)}
+.p2 .psub .prw.ps.p2sh span{font:500 10.5px var(--mono)!important;text-transform:uppercase;letter-spacing:.06em;color:var(--mid)!important}
+.p2 .psub .prw.ps.p2sh .cd{grid-column:2/4}
+.p2 .psub{padding:4px 0 18px 28px;background:none!important}
+.p2 .psub .prw.ps{border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent)}
+.p2 .psub .prw.ps:last-child{border-bottom:0}
+.p2 .psub .ptodo{display:flex!important;align-items:center;padding:12px 0 6px!important;border:0!important;background:none!important}
+.p2 .psub .p2art{padding:12px 0 2px}
+
+/* sign type rows: more height, wider step columns so their labels don't touch */
+.p2 .pch.pt,.p2 .prw.pt{grid-template-columns:28px minmax(0,1.4fr) minmax(0,1.3fr) 420px 44px!important;column-gap:20px}
+.p2 .pdg{grid-template-columns:repeat(5,84px)!important}
+.p2 .prw .pdg .pc{width:84px}
+.p2 .prw.pt{min-height:68px;padding-top:10px;padding-bottom:10px}
+.p2 .pch.pt{padding-top:12px!important;padding-bottom:10px!important}
+.p2 .pch.pt>span:not(.pdh){font:500 10.5px var(--mono)!important;text-transform:uppercase;letter-spacing:.06em}
+
+/* phases: clear space between them, and between the parts of each */
+.p2 .p2sec{margin-top:64px;padding-top:36px}
+.p2 .p2head{margin-bottom:22px}
+.p2 .p2head h2{font-size:30px;letter-spacing:-.01em}
+.p2 .p2meta{gap:0 40px!important;padding-bottom:22px!important}
+.p2 .p2meta dt{margin-bottom:6px}
+.p2 .p2meta dd{font-size:15px}
+.p2 .p2desc{max-width:760px;margin:0 0 28px}
+.p2 .p2desc textarea{font-size:15px;line-height:1.55}
+
+/* the programme: taller rows, a clear gap under it */
+.p2 .p2prog{margin-top:44px}
+.p2 .p2tl{min-height:64px}
+.p2 .p2tl .p2lab{padding:12px 0}
+.p2 .p2tl .p2lab small{display:block;margin-top:4px}
+.p2 .p2foot{padding-top:16px;padding-bottom:6px}
+.p2 .p2note{padding-bottom:30px}
+@media (max-width:1250px){.p2 .psub .prw.ps{grid-template-columns:28px 56px minmax(0,1.5fr) minmax(0,1fr) 100px 150px 90px 0 32px!important}.p2 .psub .prw.ps .sn{display:none}.p2 .pdg{grid-template-columns:repeat(5,70px)!important}.p2 .prw .pdg .pc{width:70px}.p2 .pch.pt,.p2 .prw.pt{grid-template-columns:28px minmax(0,1.4fr) minmax(0,1.2fr) 360px 40px!important}}
+.p2 .p2sec{margin-top:36px;padding-top:32px}.p2 .p2prog{margin-top:28px}
+/* client portal: Phases and dates beside the floors (Vic, Dec 23) */
+.wtabs{display:none;gap:10px;align-items:center;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;border-radius:0!important;padding:0!important}
+.wtabs.on{display:flex!important}
+.wtabs .wfl{display:inline-flex;border:1px solid var(--ink);border-radius:20px;overflow:hidden;background:var(--paper)}
+.wtabs .wfl button{height:38px;padding:0 16px;font-size:14px;border:0;border-right:1px solid var(--hair);background:none;color:var(--ink);cursor:pointer}
+.wtabs .wfl button:last-child{border-right:0}
+.wtabs .wfl button.on{background:var(--ink);color:var(--paper)}
+.wtabs .wphb{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--ink);border-radius:20px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.wtabs .wphb:hover{background:var(--hover)}
+.wtabs .wphb.on{background:var(--ink);color:var(--paper)}
+.wponly{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 16px}
+.wponly small{color:var(--mid);font-size:12.5px}
+.w2 .w2ph{margin-top:36px;padding-top:22px;border-top:1px solid var(--rule)}
+.w2 .w2ph ol{list-style:none;margin:10px 0 14px;padding:0}
+.w2 .w2ph li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);font-size:15px}
+.w2 .w2ph li .mono{font-size:12px;color:var(--mid)}
+.w2 .w2ph li>span:last-child{color:var(--mid);font-size:14px}
+.wponly .tog{display:flex;align-items:center;gap:8px;cursor:pointer;font:inherit;font-size:14px;border:0;background:none;padding:0;color:var(--ink)}
+.wponly .tog i{width:28px;height:16px;border:1px solid var(--ink);border-radius:8px;position:relative;transition:background .18s;flex:none}
+.wponly .tog i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:var(--ink);transition:transform .2s var(--ease)}
+.wponly .tog.on i{background:var(--ink)}.wponly .tog.on i::after{background:var(--off);transform:translateX(12px)}
+/* phase body rhythm (Vic, Dec 23: "check your spacing"): the same 18px step between the divider, the switch, the steps and the list */
+.wpc .wpcb{padding:18px 16px 18px}
+.wpc .wponly{margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);gap:10px 14px}
+.wpc .wpst{margin:0 0 22px}
+.wpc .wpwh{margin-top:0}

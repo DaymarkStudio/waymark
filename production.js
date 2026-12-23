@@ -71,3 +71,60 @@ function commitX() { const x = PENDX; PENDX = null; if (!x) return; const p = pr
 const fileBase = () => { const p = proj(); return ((p.jobCode ? p.jobCode + ' ' : '') + (p.name || 'Project')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\- ]+/g, '').trim().slice(0, 80).trim(); };
 const dirWords = d => dirsOf(d).map(x => ({ n: 'up', ne: 'up right', e: 'right', se: 'down right', s: 'down', sw: 'down left', w: 'left', nw: 'up left' })[x]).join(', ');
 async function assetImage(id, max = 1400) { try { const b = await (await fetch(blobUrl(id))).blob(); const bmp = await createImageBitmap(b); const s = Math.min(1, max / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return { data: c.toDataURL('image/jpeg', .86), w: c.width, h: c.height }; } catch (e) { return null; } }
+
+/* ---------- moving signs between phases (Vic, Dec 23) ----------
+   One place to pick signs by zone, by sign type, or one by one, and send them to a phase. Some zones have to go first,
+   so a zone moves in one tick. Opens from Production (Move signs) or a phase's ··· menu with that phase picked */
+const MV = { tab: 'zone', sel: new Set(), to: null, q: '' };
+function openMover(to, keep) {
+  MV.sel = keep ? keep.sel : new Set(); if (keep) MV.tab = keep.tab; else MV.q = ''; MV.to = to || (phases()[0] || {}).id;
+  const all = () => liveSigns().filter(s => s.t);
+  const phCount = l => { const m = new Map(); l.forEach(s => m.set(phOf(s), (m.get(phOf(s)) || 0) + 1)); const L = phases().map(x => x.id); return [...m].sort((a, b) => L.indexOf(a[0]) - L.indexOf(b[0])).map(([p, n]) => `<span title="${esc(phName(p))}">${n} in phase ${L.indexOf(p) + 1}</span>`).join(' · '); };
+  const groups = () => {
+    const L = all();
+    if (MV.tab === 'type') return [...new Set(L.map(s => s.t))].map(typeOf).filter(Boolean).sort((a, b) => a.letter.localeCompare(b.letter)).map(t => ({ k: 't' + t.letter, name: pluralName(t.name), pre: tpillOf(t), l: L.filter(s => s.t === t.letter).sort(byCode) }));
+    const ps = plansSorted(), out = [];
+    ps.forEach(p => { zonesOn(p.id).forEach(z => { const l = L.filter(s => s.plan === p.id && inZone(s.x, s.y, z)).sort(byCode); if (l.length) out.push({ k: 'z' + z.id, name: esc(z.name || 'Zone'), sub: ps.length > 1 ? esc(p.name) : '', l }); }); });
+    const loose = L.filter(s => !zoneOf(s)).sort(byCode); if (loose.length) out.push({ k: 'z-', name: 'Not in a zone', l: loose });
+    return out; };
+  const tri = l => { const n = l.filter(s => MV.sel.has(s.id)).length; return n === 0 ? '' : n === l.length ? 'on' : 'part'; };
+  const draw = () => {
+    const G = groups(); const q = MV.q.trim().toLowerCase();
+    const sRow = s => `<label class="mvs${MV.sel.has(s.id) ? ' on' : ''}"><input type="checkbox" data-mvs="${s.id}"${MV.sel.has(s.id) ? ' checked' : ''}><span class="cd mono">${esc(code(s))}</span><span class="nm">${esc(s.what || 'No name yet')}</span><span class="ph">${esc(phName(phOf(s)))}</span></label>`;
+    const body = MV.tab === 'sign'
+      ? G.map(g => { const l = q ? g.l.filter(s => (code(s) + ' ' + (s.what || '')).toLowerCase().includes(q)) : g.l; return l.length ? `<div class="mvgh">${g.name}${g.sub ? ` <small>${g.sub}</small>` : ''}</div>${l.map(sRow).join('')}` : ''; }).join('') || '<p class="mvnone">No signs match.</p>'
+      : G.map(g => { const t = tri(g.l); return `<label class="mvg ${t}"><input type="checkbox" data-mvg="${g.k}"${t === 'on' ? ' checked' : ''}><span class="nm">${g.pre || ''}<b>${g.name}</b>${g.sub ? `<small>${g.sub}</small>` : ''}</span><span class="n mono">${g.l.length}</span><span class="ph">${phCount(g.l)}</span></label>`; }).join('') || `<p class="mvnone">${MV.tab === 'zone' ? 'No zones on the plans yet. Draw zones on the Plan page, or pick signs one by one.' : 'No sign types yet.'}</p>`;
+    const n = MV.sel.size; const toN = phName(MV.to);
+    el.innerHTML = `<button class="mx" data-close aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><h2>Move signs to a phase</h2><p class="mvlead">Pick a whole zone, a whole sign type, or single signs. Then choose the phase they go to.</p>
+      <div class="mvtabs seg">${[['zone', 'By zone'], ['type', 'By sign type'], ['sign', 'Pick signs']].map(([k, l]) => `<button class="${MV.tab === k ? 'on' : ''}" data-mvtab="${k}">${l}</button>`).join('')}</div>
+      ${MV.tab === 'sign' ? `<input class="fld mvq" id="mvq" placeholder="Find a sign by code or name, eg. M12 or toilets" value="${esc(MV.q)}">` : ''}
+      <div class="mvl">${body}</div>
+      <div class="mfoot mvfoot"><span class="mvn">${n ? `<b>${nOf(n, 'sign')}</b> picked <button class="tlink mid" id="mvclr">Clear</button>` : '<span class="mid">Nothing picked yet</span>'}</span>
+        <label class="mvto"><span>Move to</span><select class="rsrc" id="mvto">${phases().map(p => `<option value="${p.id}"${p.id === MV.to ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="+">New phase…</option></select></label>
+        <button class="btn" data-close>Cancel</button><button class="btn pri" id="mvgo"${n ? '' : ' disabled'}>Move ${n ? nOf(n, 'sign') : ''}</button></div>`;
+    bind(); };
+  const { el, close } = modal('', { wide: true }); el.classList.add('mover');
+  const bind = () => {
+    $$('.mvg.part input', el).forEach(i => { i.indeterminate = true; });
+    $$('[data-mvtab]', el).forEach(b => b.onclick = () => { MV.tab = b.dataset.mvtab; draw(); });
+    $$('[data-mvg]', el).forEach(i => i.onchange = () => { const g = groups().find(x => x.k === i.dataset.mvg); const on = tri(g.l) !== 'on'; g.l.forEach(s => on ? MV.sel.add(s.id) : MV.sel.delete(s.id)); draw(); });
+    $$('[data-mvs]', el).forEach(i => i.onchange = () => { i.checked ? MV.sel.add(i.dataset.mvs) : MV.sel.delete(i.dataset.mvs); draw(); });
+    const q = $('#mvq', el); if (q) { q.oninput = () => { MV.q = q.value; const p = q.selectionStart; draw(); const q2 = $('#mvq', el); q2.focus(); q2.setSelectionRange(p, p); }; q.onkeydown = e => e.stopPropagation(); }
+    { const c = $('#mvclr', el); if (c) c.onclick = e => { e.preventDefault(); MV.sel.clear(); draw(); }; }
+    $('#mvto', el).onchange = async e => { if (e.target.value === '+') { const keep = { sel: new Set(MV.sel), tab: MV.tab }, was = MV.to; const id = await newPhase(); openMover(id || was, keep); return; } MV.to = e.target.value; };
+    $('#mvgo', el).onclick = () => { const ids = [...MV.sel]; if (!ids.length) return; close(); movePhase(ids, MV.to); };
+  };
+  draw();
+}
+
+/* work a phase's dates back from the opening (Vic, Dec 23): installed a set time before it, and with the sign writer
+   for long enough before that. Both are asked each time, as every job and sign writer differs */
+async function workBack(id) {
+  const P = proj(); if (!P.opening) return; const p = phases().find(x => x.id === id); if (!p) return;
+  const v = await ask('Work back from the opening', [{ label: 'Installed how many weeks before the opening?', value: String(p.wbI ?? 1), type: 'number' }, { label: 'How many weeks does the sign writer need?', value: String(p.wbS ?? 4), type: 'number' }], 'Set the dates');
+  if (!v) return; const wi = Math.max(0, +v[0] || 0), ws = Math.max(0, +v[1] || 0);
+  const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const op = new Date(P.opening + 'T00:00').getTime(); const due = op - wi * 7 * 864e5, art = due - ws * 7 * 864e5;
+  savePhases(phases().map(x => x.id === id ? { ...x, due: iso(due), art: iso(art), wbI: wi, wbS: ws } : x));
+  toast(`${p.name}: to the sign writer by ${nzDate(art)}, installed by ${nzDate(due)}.`, () => undo());
+}
