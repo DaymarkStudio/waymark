@@ -15,7 +15,7 @@ async function addPieceFlow(pl) {
     const up = await uploadFile(f); if (!up) return; PDFC.docs.set(up.id, Promise.resolve(r.doc));
     const vp = (await r.doc.getPage(page)).getViewport({ scale: 1 }); piece = { asset: up.id, page, kind: 'pdf', w: vp.width, h: vp.height };
   } else {
-    let bmp; try { bmp = await createImageBitmap(f); } catch (e) { toast('That image could not be read.'); return; }
+    let bmp; try { bmp = await createImageBitmap(f); } catch (e) { toast('Couldn’t read that image. Try a JPG or PNG.'); return; }
     const up = await uploadFile(f); if (!up) return; IMGE.set(up.id, Promise.resolve({ page: null, img: true, w: bmp.width, h: bmp.height, bd: bmp, r: 1 })); piece = { asset: up.id, page: 0, kind: 'img', w: bmp.width, h: bmp.height };
   }
   const nm = await ask('Name this piece', [{ label: 'Piece name', value: f.name.replace(/\.(pdf|png|jpe?g)$/i, ''), ph: 'eg. East wing from the Level 1 drawing' }], 'Next: place it'); if (!nm) return;
@@ -179,16 +179,3 @@ function pieceNudge(e) { const pc = P.piece; if (!pc || !pc.p || pc.mode !== 'mo
 
 /* whiteouts */
 function addWhiteout(pts) { const pl = curPlan(); if (!pl || pts.length < 3) return; savePieces(pl, r => { r.wo = [...(r.wo || []), { id: uid('w'), pts, at: now() }]; }); toast('Whited out.', () => undo()); }
-function piecesMenuItems(pl) {
-  const r = lastRev(pl) || {}; const ps = r.pieces || [], wo = r.wo || [];
-  return [
-    { html: '<span class="gl"></span>Arrange the drawing<small>move, size, opacity, order</small>', act: () => arrangePlan(pl) },
-    { html: '<span class="gl">+</span>Add a piece to ' + esc(pl.name) + '<small>PDF or image</small>', act: () => addPieceFlow(pl) },
-    ...ps.map(p => ({ html: `<span class="gl"></span>${esc(p.name)}${p.hidden ? ' (hidden)' : ''}<small>piece ▸</small>`, act: () => setTimeout(() => pieceMenu(pl, p), 0) })),
-    { html: '<span class="gl"></span>White out part of ' + esc(pl.name), act: () => { P.sel = new Set(); setTool('wo'); } },
-    ...(wo.length ? [{ html: '<span class="gl"></span>Undo last whiteout<small>' + wo.length + '</small>', act: () => { savePieces(pl, x => { x.wo = (x.wo || []).slice(0, -1); }); renderPlanStage(); } }, { html: '<span class="gl"></span>Remove all whiteouts', danger: 1, act: () => { savePieces(pl, x => { x.wo = []; }); renderPlanStage(); } }] : [])
-  ];
-}
-function pieceMenu(pl, p) {
-  menuAt($('#plbox'), [{ h: p.name }, { html: '<span class="gl"></span>Move, size or crop', act: () => startPiece(pl, p, false) }, { html: '<span class="gl"></span>' + (p.hidden ? 'Show' : 'Hide'), act: () => { savePieces(pl, r => { r.pieces = r.pieces.map(x => x.id === p.id ? { ...x, hidden: !x.hidden } : x); }); renderPlanStage(); } }, { html: '<span class="gl"></span>Remove this piece', danger: 1, act: () => { savePieces(pl, r => { r.pieces = r.pieces.filter(x => x.id !== p.id); }); toast(p.name + ' removed.'); renderPlanStage(); } }], false, $('#stage'));
-}

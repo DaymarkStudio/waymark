@@ -61,14 +61,6 @@ function planCardMenu(btn, pl) {
   const it = planItems(pl, go); const del = it.pop(); it.pop();
   menuAt(btn, [it[0], { html: '<span class="gl"></span>Rename', act: async () => { await renamePlan(S.plans.get(pl.id)); renderPlansOv(); } }, { html: '<span class="gl"></span>Duplicate<small>drawing only</small>', act: () => { const c = JSON.parse(JSON.stringify(pl)); c.id = uid('l'); c.name = pl.name + ' copy'; c.created = now(); c.order = (pl.order || 0) + .5; put('plans', c); plansSorted().forEach((p, k) => { if (p.order !== k) put('plans', { ...p, order: k }); }); renderPlansOv(); toast(pl.name + ' duplicated, without its signs.', () => undo()); } }, { sep: 1 }, { ...del, act: async () => { await deletePlan(S.plans.get(pl.id)); renderPlansOv(); } }], false);
 }
-function pieceAct(k, pl, pid) {
-  if (!pl) return; const p = ((lastRev(pl) || {}).pieces || []).find(x => x.id === pid); if (!p) return;
-  if (k === 'move' || k === 'crop') { S.plan = pl.id; closePlans(); if (S.stage !== 'plan') setStage('plan'); setTimeout(() => { startPiece(pl, p, false); if (k === 'crop' && P.piece) { P.piece.mode = 'crop'; P.piece.draft = []; syncPlanLayers(); renderTb(); P.pv.draw(); } }, 60); return; }
-  if (k === 'hide') { savePieces(pl, r => { r.pieces = r.pieces.map(x => x.id === pid ? { ...x, hidden: !x.hidden } : x); }); }
-  if (k === 'rm') { savePieces(pl, r => { r.pieces = r.pieces.filter(x => x.id !== pid); }); toast(p.name + ' removed from ' + pl.name + '.', () => undo()); }
-  renderPlansOv(); if (S.stage === 'plan') { P.pv && (P.pv.fitted = null); renderPlanStage(); }
-}
-
 /* ---------- combine ---------- */
 function combineDialog() {
   const pls = plansSorted(); const cur = curPlan(); let base = cur ? cur.id : pls[0].id; const add = new Set();

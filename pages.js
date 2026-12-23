@@ -28,16 +28,13 @@ function pageFrame() {
 function pageNarrow(open) { const E = $('#main .psheet'); if (E) E.classList.toggle('narrow', !!open); }
 const cardId = () => P.sel.size === 1 ? [...P.sel][0] : null;
 function keepScroll(E, fn) { const y = E.scrollTop; fn(); E.scrollTop = y; }
-function barHTML(items) { const gs = [[]]; items.forEach(x => x === '|' ? gs.push([]) : gs[gs.length - 1].push(x)); return gs.filter(g => g.length).map(g => '<div class="tg">' + g.map(x => `<button ${x.a || ''} class="${x.on ? 'on' : ''}">${x.l}${x.n != null ? `<kbd>${x.n}</kbd>` : ''}</button>`).join('') + '</div>').join(''); }
 /* a filter in a column heading: label, chevron, and the chosen value as a pill */
 const hf = (label, id, val) => `<button class="hf${val ? ' on' : ''}" id="${id}" data-opener>${label}${val ? `<b>${esc(val)}</b>` : ''}${CHEV}</button>`;
 const pfoot = (n, of, id) => `<div class="pfoot">Showing ${n} of ${of} · <button class="tlink r" id="${id}">Clear filters</button></div>`;
 function phead(title, n, intro, right = '') { return `<div class="psh">${aboutBtn(helpKey())}<div><h1>${title}${n != null ? `<sup>${n}</sup>` : ''}</h1>${intro ? `<p>${intro}</p>` : ''}</div><div class="psa">${right}</div></div>`; }
-/* review groups: each sign type, then unassigned locations last (the client can help say what goes there) */
-const revGroups = ss => [...typesSorted().map(t => ({ t, g: ss.filter(s => s.t === t.letter) })), { t: null, g: ss.filter(s => !s.t) }].filter(x => x.g.length);
 /* a foldable group: the heading folds its rows away (state shared with the plan list's helpers in core.js) */
 function gsec(k, head, rows) { const h = head.replace(/^<div class="([^"]*)"/, (m, c) => `<div class="${c}" data-gk="${esc(k)}"`).replace('>', '>' + GCHEV); return `<section class="prsec gsec${LCOLL.has(k) ? ' coll' : ''}">${h}${rows}</section>`; }
-function grpHead(t, ss, right = '') { const q = ss.reduce((n, x) => n + qtyOf(x), 0); return `<div class="pgh" data-drop="${t ? esc(t.letter) : ''}">${t ? tpillOf(t) : '<span class="tp un">·</span>'}<span>${t ? esc(pluralName(t.name)) : 'Marked locations'}</span><sup>${q}</sup><div class="r">${right}</div></div>`; }
+function grpHead(t, ss, right = '') { const q = ss.reduce((n, x) => n + qtyOf(x), 0); return `<div class="pgh" data-drop="${t ? esc(t.letter) : ''}">${t ? tpillOf(t) : '<span class="tp un">·</span>'}<span>${t ? esc(pluralName(t.name)) : 'Marked locations'}</span><sup data-tip="${nOf(ss.length, 'sign')}">${ss.length}</sup>${t && q !== ss.length ? `<small class="pghq" data-tip="Counting quantities: some signs are made more than once">${q} to make</small>` : ''}<div class="r">${right}</div></div>`; }
 function zoneHead(name, ss) { return `<div class="pgh z"><span>${esc(name)}</span><sup>${ss.reduce((n, x) => n + qtyOf(x), 0)}</sup></div>`; }
 const stBtn = s => `<button class="cellb" data-stm="${s.id}" data-tip="Where this sign is up to. Click to change">${sdot(s.st)}${esc(stLbl(s.st || 'Draft'))}${CHEV}</button>`;
 function nameCell(s, extra = '', mid = '') {
@@ -168,7 +165,7 @@ function drawSchedule() {
   const qq = SCHF.q.trim().toLowerCase();
   const match = s => (sub !== 'own' || isOwn(s)) && (!SCHF.st || s.st === SCHF.st) && (!SCHF.plan || s.plan === SCHF.plan) && (!SCHF.zone || (zoneOf(s) || {}).id === SCHF.zone) && (!qq || [code(s), s.what, s.copy, s.copyB, s.tr, s.gfx, s.note, (typeOf(s.t) || {}).name, altName(s), (zoneOf(s) || {}).name, planName(s.plan)].join(' ').toLowerCase().includes(qq));
   const byZ = SCHF.grp === 'zone' || SCHF.grp === 'phase' || sub === 'bad';
-  const row = (s, extra = '') => `<div class="${rowCls(s)} ixp" data-id="${s.id}">${chk(s)}<span class="cd">${esc(code(s))}${isOwn(s) ? OWNI : ''}</span>${nameCell(s, extra, `<span class="ty">${byZ ? (s.t ? tpillOf(typeOf(s.t)) + ' ' + esc(altName(s)) : '<i>Marked location</i>') : esc(altName(s))}</span>`)}<span class="zn">${zoneTxt(s)}</span>${s.t ? `<button class="cellb phb" data-phm="${s.id}" data-opener title="Change the phase">${esc(phName(phOf(s)))}${CHEV}</button>` : '<span class="phb na">–</span>'}${stBtn(s)}<button class="gop" data-go="${s.id}" title="Show on plan (or double-click the row)" aria-label="Show on plan">${ARR}</button></div>`;
+  const row = (s, extra = '') => `<div class="${rowCls(s)} ixp" data-id="${s.id}">${chk(s)}<span class="cd">${esc(code(s))}${isOwn(s) ? OWNI : ''}</span>${nameCell(s, extra, `<span class="ty">${byZ ? (s.t ? tpillOf(typeOf(s.t)) + ' ' + esc(altName(s)) : '<i>Marked location</i>') : s.t && !((typeOf(s.t) || {}).alts || []).length ? '<span class="na" title="This sign type has no subtypes">–</span>' : esc(altName(s))}</span>`)}<span class="zn">${zoneTxt(s)}</span>${s.t ? `<button class="cellb phb" data-phm="${s.id}" data-opener title="Change the phase">${esc(phName(phOf(s)))}${CHEV}</button>` : '<span class="phb na">–</span>'}${stBtn(s)}<button class="gop" data-go="${s.id}" title="Show on plan (or double-click the row)" aria-label="Show on plan">${ARR}</button></div>`;
   const filt = !!(SCHF.st || SCHF.plan || SCHF.zone || qq);
   const zl = plansSorted().flatMap(p => zonesOn(p.id).map(z => ({ z, p }))); const zSel = SCHF.zone ? (zl.find(x => x.z.id === SCHF.zone) || {}).z : null;
   const cols = `<div class="pch ixp"><span></span><span>Code</span>${sub === 'all' ? hf('Name', 'hgrp', SCHF.grp === 'zone' ? 'By zone' : SCHF.grp === 'phase' ? 'By phase' : '') : '<span>Name</span>'}<span>${byZ ? 'Type' : 'Subtype'}</span><span>Copy${info('col.copy')}</span>${hf('Zone', 'hzone', zSel ? zSel.name || 'Zone' : SCHF.plan ? planName(SCHF.plan) : '')}<span>Phase</span>${hf('Status', 'hst', SCHF.st ? stLbl(SCHF.st) : '')}<span class="hsr"><button class="hsb" id="hsb" aria-label="Search" title="Search">${MAG_SVG}</button></span></div>`;
@@ -224,175 +221,6 @@ function renderTypesPage(E) {
 renderSystem = function () { if (S.stage !== 'types') return setStage('types'); render(); };
 function renderTypesStage() { const { B, R, E } = pageFrame(); B.innerHTML = ''; B.style.display = 'none'; R.style.display = 'none'; E.classList.add('typesv'); renderTypesPage(E); pageEnd('types'); }
 const tin = (k, v, ph, cls = '', extra = '') => `<input class="ce ${cls}" ${extra} data-tk="${k}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" size="${Math.max(String(v ?? '').length, ph.length, 2)}">`;
-function typeSheet2(t) {
-  const n = signsOf(t.letter); const hs = n.map(s => +s.h).filter(Boolean); const affl = hs.length ? Math.round(hs.reduce((a, b) => a + b, 0) / hs.length) : '';
-  const ev = elev({ w: t.w, h: t.h, d: t.d, affl, ceil: sxVal(t, null, 'ceil'), wall: sxVal(t, null, 'wall'), ref: sxVal(t, null, 'affref') }, 240, 170);
-  const seg = (attr, opts, cur, m) => `<span class="seg${m ? ' m' : ''}">${opts.map(o => `<button ${attr}="${o}" class="${cur === o ? 'on' : ''}">${o}</button>`).join('')}</span>`;
-  const row = (label, v, rm) => `<div class="spec"><span class="caps">${label}</span><div class="v">${v}${rm ? `<button class="rm" ${rm} title="Remove this line" aria-label="Remove">×</button>` : ''}</div></div>`;
-  const parts = (t.parts || []).map(p => `<div class="spec part"><span class="caps"><input class="ce pn" data-pid="${p.id}" data-pf="name" value="${esc(p.name || '')}" placeholder="Part" list="partnames" size="${Math.max((p.name || '').length, 4)}"></span><div class="v pv4">
-      <label><small>Material</small><input class="ce" data-pid="${p.id}" data-pf="material" value="${esc(p.material || '')}" placeholder="eg. 3 mm ACM"></label>
-      <label><small>Method</small><input class="ce" data-pid="${p.id}" data-pf="method" value="${esc(p.method || '')}" placeholder="eg. Digital print"></label>
-      <label><small>Colour <button class="sysb" data-psys="${p.id}" data-opener>${esc(p.sys || 'Pantone')}${CHEV}</button></small><input class="ce mono" data-pid="${p.id}" data-pf="col" value="${esc(p.col || '')}" placeholder="${(p.sys || 'Pantone') === 'CMYK' ? '0 0 0 100' : (p.sys || 'Pantone') === 'Other' ? 'eg. Resene Black' : 'eg. 485 C'}"></label>
-      <label><small>Finish</small><input class="ce" data-pid="${p.id}" data-pf="finish" value="${esc(p.finish || '')}" placeholder="eg. Matte"></label>
-      <button class="rm" data-prm="${p.id}" title="Remove this part" aria-label="Remove part">×</button></div></div>`).join('');
-  const custom = (t.specs || []).map(c => `<div class="spec"><span class="caps"><input class="ce" data-cid="${c.id}" data-cf="label" value="${esc(c.label || '')}" placeholder="Spec name" size="${Math.max((c.label || '').length, 9)}"></span><div class="v"><input class="ce wide" data-cid="${c.id}" data-cf="value" value="${esc(c.value || '')}" placeholder="Value"><button class="rm" data-crm="${c.id}" title="Remove this line" aria-label="Remove">×</button></div></div>`).join('');
-  const alts = (t.alts || []).map(a => { const cnt = n.filter(s => s.alt === a.id).length; const df = altDiffs(t, a); const fs = altFields(t).filter(f => altHas(a, f.key)); const open = TEDIT.alt === a.id || fs.some(f => altGet(a, f.key) === '');
-    return `<div class="alt" data-alt="${a.id}"><div class="ah"><span class="ac">${esc(t.letter)}<input class="ce mono acode" data-acode="${a.id}" value="${esc(altCode(t, a))}" maxlength="3" size="3" aria-label="Subtype code" title="Tag added to the sign code, eg. ${esc(t.letter)}1·${esc(altCode(t, a))}"></span><div><input class="ce an" data-an="${a.id}" value="${esc(a.name)}" placeholder="Subtype name" size="${Math.max(a.name.length, 8)}"><div class="asum">${df.length ? esc(df.join(' · ')) : 'Same as the type spec so far'} · ${nOf(cnt, 'sign')}</div></div>
-      <span class="aact"><button class="tlink" data-achg="${a.id}" data-opener>Change a spec</button><button class="rm" data-arm="${a.id}" title="Remove subtype" aria-label="Remove subtype">×</button></span></div>
-      ${fs.length || (a.specs || []).length ? `<div class="ov">${fs.map(f => `<div class="spec"><span class="caps">${esc(f.label)}</span><div class="v"><input class="ce wide${/\(mm\)/.test(f.label) ? ' mono' : ''}" data-aid="${a.id}" data-ak="${f.key}" value="${esc(altGet(a, f.key) || '')}" placeholder="${esc(f.std ? 'Standard: ' + f.std : 'Type the new value')}"><button class="rm" data-areset="${a.id}" data-k="${f.key}" title="Back to the type spec" aria-label="Back to the type spec">×</button></div></div>`).join('')}${(a.specs || []).map(c => `<div class="spec"><span class="caps"><input class="ce" data-aid="${a.id}" data-acid="${c.id}" data-acf="label" value="${esc(c.label || '')}" placeholder="Spec name"></span><div class="v"><input class="ce wide" data-aid="${a.id}" data-acid="${c.id}" data-acf="value" value="${esc(c.value || '')}" placeholder="Value"><button class="rm" data-acdel="${a.id}" data-acid="${c.id}" title="Remove line" aria-label="Remove line">×</button></div></div>`).join('')}</div>` : ''}</div>`; }).join('');
-  const img = k => `<div class="timg"><span class="caps">${({ art: 'Artwork snapshot', ref: 'Reference', mockup: 'Mockup' })[k]}</span>${t[k] ? `<div class="ib has"><img src="${blobUrl(t[k])}" alt=""><span><button class="tlink" data-imgrep="${k}">Replace</button><button class="tlink mid" data-imgdel="${k}">Remove</button></span></div>` : `<button class="ib" data-imgadd="${k}">+ Add image</button>`}</div>`;
-  return `<div class="hd"><div><h2>${tpillOf(t)}<input class="ce tn" data-tk="name" value="${esc(t.name)}" placeholder="Sign type name" size="${Math.max(t.name.length, 8)}"><sup>${nOf(n.length, 'sign')}</sup></h2><textarea class="ce desc" data-tk="desc" rows="1" placeholder="Describe this type: what it is for, and where it goes">${esc(t.desc || '')}</textarea></div>${ev ? `<div class="tev">${ev}</div>` : ''}</div>
-    ${row('Type colour', `<span class="sw">${SWATCHES.map(([c, nm]) => `<button data-tcol="${c}" class="${(t.color || '') === c ? 'on' : ''}" style="${c ? 'background:' + c : ''}" title="${nm}" aria-label="${nm}">${c ? '' : '<i>/</i>'}</button>`).join('')}<label class="cust${t.color && !SWATCHES.some(s => s[0] === t.color) ? ' on' : ''}" title="Custom colour"${t.color && !SWATCHES.some(s => s[0] === t.color) ? ` style="background:${esc(t.color)}"` : ''}><input type="color" id="tcolc" value="${esc(t.color || '#e62626')}" aria-label="Custom colour"></label></span>`)}
-    ${row('Letter', tin('letter', t.letter, 'B', 'mono', 'maxlength="3"') + `<span class="hint">Signs are numbered ${esc(t.letter)}1, ${esc(t.letter)}2…</span>`)}
-    ${row('Size (mm)', `<span class="dims">${tin('w', t.w, 'W', 'mono')}<i>W ×</i>${tin('h', t.h, 'H', 'mono')}<i>H ×</i>${tin('d', t.d, 'D', 'mono')}<i>D</i></span>`)}
-    ${row('Faces', seg('data-faces', ['Single', 'Double'], t.faces || 'Single'))}
-    ${row('Mounting', tin('mount', t.mount, 'eg. Wall mounted, 4 × M8 into concrete', 'wide'))}
-    ${row('Lighting', tin('illum', t.illum, 'None', 'wide'))}
-    ${parts}${custom}
-    <datalist id="partnames">${PART_NAMES.map(x => `<option value="${x}">`).join('')}</datalist>
-    <div class="addalt"><button class="tlink" id="addPart" data-opener>+ Add a part${CHEV}</button><button class="tlink" id="addLine">+ Custom spec line</button></div>
-    <div class="sect"><h3>Subtypes</h3><sup>${(t.alts || []).length}</sup><span class="dl"></span></div>
-    ${alts || '<p class="tnone">None. Add one when some of these signs are made differently, like half or full privacy.</p>'}
-    <div class="addalt"><button class="tlink" id="addAlt">+ Add subtype</button></div>
-    <div class="sect"><h3>Artwork</h3><span class="dl"></span></div>
-    ${row('Dropbox folder', tin('artLink', t.artLink, 'Paste the link to the Dropbox folder for this sign type', 'wide') + (t.artLink ? `<a class="tlink" href="${esc(safeUrl(t.artLink))}" target="_blank" rel="noopener">Open ↗</a>` : ''))}
-    <p class="arthint">One folder per sign type, holding all its artwork files. The link goes into the Specification Document, schedule and CSV.</p>
-    <div class="timgs">${['art', 'mockup', 'ref'].map(img).join('')}</div>
-    <div class="sect"><h3>On the plans</h3><sup>${n.length}</sup><span class="dl"></span></div>
-    <p class="codes">${n.map(s => `<button data-go="${s.id}" title="${esc(sTitle(s))}">${esc(code(s))}</button>`).join('') || `<span class="tnone">None yet. Choose ${esc(t.name)} from Place sign on the plan.</span>`}</p>
-    <div class="tdel"><button class="tlink r" id="tdel">Delete this sign type</button></div>`;
-}
-function bindTypeSheet2(t, E) {
-  const sh = $('#sheet', E); const T = () => S.types.get(t.id); const save = f => put('types', { ...T(), ...f });
-  const keys = i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && i.tagName === 'INPUT') { e.preventDefault(); i.blur(); } if (e.key === 'Escape') i.blur(); }; };
-  const grow = i => { if (i.tagName === 'INPUT' && !i.classList.contains('wide')) i.oninput = () => { i.size = Math.max(i.value.length, (i.placeholder || '').length, 2); }; };
-  const parts = () => JSON.parse(JSON.stringify(T().parts || [])), specs = () => JSON.parse(JSON.stringify(T().specs || [])), alts = () => JSON.parse(JSON.stringify(T().alts || []));
-  const saveAlt = (id, fn) => save({ alts: alts().map(a => a.id === id ? fn(a) : a) });
-  $$('[data-tk]', sh).forEach(i => { keys(i); grow(i); if (i.tagName === 'TEXTAREA') { const fit = () => { i.style.height = 'auto'; i.style.height = i.scrollHeight + 'px'; }; i.addEventListener('input', fit); requestAnimationFrame(fit); }
-    i.onchange = () => { const k = i.dataset.tk; let v = i.value.trim();
-      if (['w', 'h', 'd'].includes(k)) v = parseInt(v, 10) || '';
-      if (k === 'letter') { v = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!v || v === T().letter) { i.value = T().letter; return; } if (typeOf(v)) { toast(v + ' is already a sign type.'); i.value = T().letter; return; } relabel(T(), v); return; }
-      if (k === 'name' && !v) { i.value = T().name; return; }
-      save({ [k]: v }); saved(); }; });
-  $$('[data-tcol]', sh).forEach(b => b.onclick = () => save({ color: b.dataset.tcol }));
-  const cc = $('#tcolc', sh); if (cc) cc.onchange = () => save({ color: cc.value });
-  $$('[data-faces]', sh).forEach(b => b.onclick = () => save({ faces: b.dataset.faces }));
-  $$('[data-pf]', sh).forEach(i => { keys(i); grow(i); i.onchange = () => { save({ parts: parts().map(p => p.id === i.dataset.pid ? { ...p, [i.dataset.pf]: i.value.trim() } : p) }); saved(); }; });
-  $$('[data-psys]', sh).forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.psys; menuAt(b, [{ h: 'Colour system' }, ...COLOUR_SYS.map(c => ({ html: `<span class="gl"></span>${c}`, on: ((parts().find(p => p.id === id) || {}).sys || 'Pantone') === c, act: () => save({ parts: parts().map(p => p.id === id ? { ...p, sys: c } : p) }) }))]); });
-  $$('[data-prm]', sh).forEach(b => b.onclick = () => { const old = T(); save({ parts: parts().filter(p => p.id !== b.dataset.prm) }); toast('Part removed.', () => put('types', old)); });
-  $$('[data-cf]', sh).forEach(i => { keys(i); grow(i); i.onchange = () => { save({ specs: specs().map(c => c.id === i.dataset.cid ? { ...c, [i.dataset.cf]: i.value.trim() } : c) }); saved(); }; });
-  $$('[data-crm]', sh).forEach(b => b.onclick = () => { const old = T(); save({ specs: specs().filter(c => c.id !== b.dataset.crm) }); toast('Spec line removed.', () => put('types', old)); });
-  const focusLast = sel => setTimeout(() => { const i = $$(sel).pop(); if (i) i.focus(); }, 30);
-  $('#addPart', sh).onclick = e => { e.stopPropagation(); const used = new Set(parts().map(p => p.name)); menuAt(e.currentTarget, [{ h: 'A part it is made of' }, ...PART_NAMES.filter(x => !used.has(x)).map(x => ({ html: `<span class="gl"></span>${x}`, act: () => { const id = uid('p'); save({ parts: [...parts(), { id, name: x, material: '', method: '', sys: 'Pantone', col: '', finish: '' }] }); focusLast(`[data-pid="${id}"][data-pf=material]`); } })), { sep: 1 }, { html: '<span class="gl">+</span>Another part', act: () => { const id = uid('p'); save({ parts: [...parts(), { id, name: '', material: '', method: '', sys: 'Pantone', col: '', finish: '' }] }); focusLast(`[data-pid="${id}"][data-pf=name]`); } }]); };
-  $('#addLine', sh).onclick = () => { const id = uid('c'); save({ specs: [...specs(), { id, label: '', value: '' }] }); focusLast(`[data-cid="${id}"][data-cf=label]`); };
-  $('#addAlt', sh).onclick = () => { const id = uid('a'); save({ alts: [...alts(), { id, name: 'Subtype ' + (alts().length + 1), parts: {}, ov: {}, specs: [] }] }); TEDIT.alt = id; setTimeout(() => { const i = $(`[data-an="${id}"]`); if (i) { i.focus(); i.select(); } }, 30); };
-  $$('[data-an]', sh).forEach(i => { keys(i); grow(i); i.onchange = () => { const v = i.value.trim(); if (!v) { i.value = alts().find(a => a.id === i.dataset.an).name; return; } saveAlt(i.dataset.an, a => ({ ...a, name: v })); saved(); }; });
-  $$('[data-acode]', sh).forEach(i => { keys(i); i.onchange = () => { const id = i.dataset.acode; const v = i.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase(); const back = () => { i.value = altCode(T(), alts().find(a => a.id === id)); }; if (!v) return back(); if (alts().some(a => a.id !== id && altCode(T(), a) === v)) { toast('Another subtype already uses ' + v + '.'); return back(); } saveAlt(id, a => ({ ...a, code: v })); saved(); }; });
-  $$('[data-arm]', sh).forEach(b => b.onclick = () => { const id = b.dataset.arm; const old = T(); const l = signsOf(T().letter).filter(s => s.alt === id); setType(l.map(s => s.id), T().letter, ''); save({ alts: alts().filter(a => a.id !== id) }); toast('Subtype removed' + (l.length ? '. ' + nOf(l.length, 'sign') + ' went back to standard.' : '.'), () => undo()); });
-  $$('[data-ak]', sh).forEach(i => { keys(i); i.onchange = () => { let v = i.value.trim(); if (/^ov:[whd]$/.test(i.dataset.ak)) v = v ? (parseInt(v, 10) || '') : ''; saveAlt(i.dataset.aid, a => altSet(a, i.dataset.ak, v)); saved(); }; });
-  $$('[data-areset]', sh).forEach(b => b.onclick = () => saveAlt(b.dataset.areset, a => altSet(a, b.dataset.k, undefined)));
-  $$('[data-acf]', sh).forEach(i => { keys(i); i.onchange = () => { saveAlt(i.dataset.aid, a => ({ ...a, specs: (a.specs || []).map(c => c.id === i.dataset.acid ? { ...c, [i.dataset.acf]: i.value.trim() } : c) })); saved(); }; });
-  $$('[data-acdel]', sh).forEach(b => b.onclick = () => saveAlt(b.dataset.acdel, a => ({ ...a, specs: (a.specs || []).filter(c => c.id !== b.dataset.acid) })));
-  $$('[data-achg]', sh).forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.achg; const a = alts().find(x => x.id === id); const fs = altFields(T()).filter(f => !altHas(a, f.key));
-    menuAt(b, [{ h: 'What is different for ' + a.name + '?' }, ...fs.map(f => ({ html: `<span class="gl"></span>${esc(f.label)}<small>${esc(f.std || '')}</small>`, act: () => { saveAlt(id, x => altSet(x, f.key, '')); focusLast(`[data-aid="${id}"][data-ak="${f.key}"]`); } })), { sep: 1 }, { html: '<span class="gl">+</span>Custom spec line<small>only for this subtype</small>', act: () => { saveAlt(id, x => ({ ...x, specs: [...(x.specs || []), { id: uid('c'), label: '', value: '' }] })); focusLast(`[data-aid="${id}"][data-acf=label]`); } }]); });
-  $$('[data-imgadd],[data-imgrep]', sh).forEach(b => b.onclick = async () => { const k = b.dataset.imgadd || b.dataset.imgrep; const f = await pickFile('image/*'); if (!f) return; const up = await uploadFile(f, { image: true }); if (up) save({ [k]: up.id }); });
-  $$('[data-imgdel]', sh).forEach(b => b.onclick = () => { const old = T(); save({ [b.dataset.imgdel]: '' }); toast('Image removed.', () => put('types', old)); });
-  $$('.ib', sh).forEach(b => { b.ondragover = e => { e.preventDefault(); b.classList.add('drop'); }; b.ondragleave = () => b.classList.remove('drop'); b.ondrop = async e => { e.preventDefault(); b.classList.remove('drop'); const f = e.dataTransfer.files[0]; const k = b.dataset.imgadd || (b.querySelector('[data-imgrep]') || {}).dataset?.imgrep; if (!f || !k) return; const up = await uploadFile(f, { image: true }); if (up) save({ [k]: up.id }); }; });
-  $$('[data-go]', sh).forEach(b => b.onclick = () => showSignOnPlan(b.dataset.go));
-  $('#tdel', sh).onclick = async () => { const n = signsOf(T().letter); if (!await confirmBox('Delete ' + T().letter + ' ' + T().name + '?', n.length ? `Its ${n.length} signs go back to being marked locations. Their old numbers stay in their history.` : 'It has no signs yet.', 'Delete sign type')) return; if (n.length) setType(n.map(s => s.id), ''); delDoc('types', t.id); SYS.sel = null; render(); };
-}
-
-/* ---------- Review ---------- */
-function renderReview() {
-  const { B, R, E } = pageFrame(); const rs = roundsSorted();
-  if (!rs.length && liveSigns().length) { const r0 = { id: uid('r'), name: 'Round 1', created: now(), live: 1, signs: [], out: [], decisions: {} }; put('rounds', r0); rs.unshift(r0); }
-  if (!RV.sel || !S.rounds.has(RV.sel)) RV.sel = rs[0] ? rs[0].id : null; const r = S.rounds.get(RV.sel);
-  if (!r) {
-    R.style.display = 'none';
-    E.innerHTML = phead('Review', null, esc(helpLine('review'))) + `<div class="pempty"><b>Nothing to review yet</b><small>Signs are added to a round once they have a sign type.</small></div>`;
-    pageEnd('review'); return;
-  }
-  const list = rSigns(r); const dOf = s => { const d = decOf(r, s.id); return d ? (d.d === 'approve' ? 'ok' : 'chg') : 'wait'; };
-  const cnt = k => list.filter(s => dOf(s) === k).length, ok = cnt('ok'), ch = cnt('chg'), wt = cnt('wait');
-  const ccOf = s => (r.ccopy || {})[s.id] || null; const ccPend = s => { const c = ccOf(s); return !!(c && c.text && c.text.trim() !== String(s.copy || '').trim()); }; const ccN = list.filter(ccPend).length;
-  if (RVF.f === 'cc' && !ccN) RVF.f = 'all';
-  R.style.display = ''; R.className = 'float pright';
-  R.innerHTML = r.sentAt ? `<button id="copyLink" class="plink">Copy client link</button><span class="dv"></span><button id="prevC" class="plink">Preview as client</button>` : `<button id="shareR" class="plink r">Share with client</button><span class="dv"></span><button id="prevC" class="plink">Preview as client</button>`;
-  const cl = $('#copyLink'); if (cl) cl.onclick = () => { copyText(clientLink()); toast('Client link copied.' + linkNote()); };
-  const shr = $('#shareR'); if (shr) shr.onclick = () => { patch('rounds', r.id, { sentAt: now(), signs: rSigns(r).map(s => s.id) }); rSigns(r).forEach(s => patchSign(s.id, {}, 'Shared in ' + r.name)); copyText(clientLink()); toast('Shared. Client link copied.'); };
-  $('#prevC').onclick = () => { location.hash = 'review-' + S.pid; };
-  const bar = `<div class="rprog"><i class="ok" style="flex:${ok}"></i><i class="ch" style="flex:${ch}"></i><i class="wt" style="flex:${wt}"></i></div>`;
-  const right = `<button class="btn" id="newR">Start a new round</button>${wt ? `<button class="btn red" id="apAll">Approve the rest <span class="mono">${wt}</span></button>${info('rv.rest')}` : ''}`;
-  const dec = s => { const d = decOf(r, s.id), k = dOf(s); const mv = d && d.pos && !d.posDone;
-    return k === 'ok' ? `<div class="dec"><span class="dn">Approved</span><button class="tlink mid" data-clr="${s.id}">Undo</button></div>`
-      : k === 'chg' ? `<div class="dec"><span class="dn c">${mv ? 'Move requested' : 'Change requested'}</span>${mv ? `<button class="tlink r" data-mv="${s.id}">Move here</button><button class="tlink mid" data-keep="${s.id}">Keep</button>` : `<button class="tlink mid" data-clr="${s.id}">Undo</button>`}</div>`
-      : `<div class="dec"><button class="db" data-ok="${s.id}">Approve</button><button class="db" data-chg="${s.id}">Request change</button></div>`; };
-  const cmtOf = s => [...S.comments.values()].filter(x => x.round === r.id && x.sign === s.id).sort((a, b) => a.at - b.at);
-  const row = s => { const k = dOf(s); const cs = cmtOf(s); return `<div class="${rowCls(s)} rv d-${k}" data-id="${s.id}"><span class="cd">${esc(code(s))}</span>${nameCell(s, (cs.length ? cs.map(c => `<div class="cmt ro"><b>${c.client ? 'Client' : 'Daymark'}</b> ${esc(c.text)}</div>`).join('') : '') + (k === 'chg' ? `<input class="cmt" data-cm="${s.id}" placeholder="What should change? Press Enter to add">` : ''), `<span class="ty">${esc(altName(s))}</span>`)}<div class="ccp">${ccCell(s)}</div><span class="zn">${zoneTxt(s)}</span>${dec(s).replace(/<\/div>$/, `<button class="out" data-out="${s.id}" title="Take out of this round" aria-label="Take out of this round">×</button></div>`)}</div>`; };
-  const ccCell = s => { const c = ccOf(s); if (!c || !c.text) return ''; return c.text.split(/\n+/).map(x => x.trim()).filter(Boolean).map(l => `<span class="ln">${esc(l)}</span>`).join('') + (ccPend(s) ? `<button class="tlink r" data-use="${s.id}">Use this</button>` : '<span class="na">Same as the copy</span>'); };
-  const ss = list.filter(s => RVF.f === 'all' || (RVF.f === 'cc' ? ccPend(s) : dOf(s) === RVF.f));
-  const rfL = { wait: 'Waiting', ok: 'Approved', chg: 'Changes', cc: 'Copy from client' };
-  const body = revGroups(ss).map(({ t, g }) => { return g.length ? grpHead(t, g, `${g.filter(s => dOf(s) === 'ok').length} of ${g.length} approved`) + subList(t, g, row) : ''; }).join('') || `<div class="pempty">${list.length ? 'No signs here.' : 'No signs in this round yet.'}</div>`;
-  const inR = new Set(list.map(s => s.id)); const others = (r.live && !r.sentAt ? (r.out || []).map(id => S.signs.get(id)).filter(s => s && !s.del) : liveSigns().filter(s => !inR.has(s.id))).sort(byCode);
-  const gen = [...S.comments.values()].filter(x => x.round === r.id && !x.sign).sort((a, b) => a.at - b.at);
-  const earlier = rs.filter(x => x.id !== r.id);
-  keepScroll(E, () => { E.innerHTML = `<div class="psh">${aboutBtn('review')}<div><h1><input class="ce rname" id="rname" value="${esc(r.name)}" size="${Math.max(r.name.length, 6)}" aria-label="Round name"><span class="open">${r.approvedAt ? 'Approved' : r.sentAt ? 'Open' : 'Not shared yet'}</span>${rs.length > 1 ? `<button class="tlink rpk" id="rpick" data-opener>Rounds${CHEV}</button>` : ''}</h1><p>${r.sentAt ? 'Shared ' + esc(fmtDate(r.sentAt)) + '. Your client is reviewing this round from their link.' : esc(helpLine('review')) + ' The client can’t see this round yet.'}</p>
-      <div class="rstat"><button class="sf${RVF.f === 'ok' ? ' on' : ''}" data-rf="ok"><b>${ok}</b> approved</button><button class="sf${ch ? ' c' : ''}${RVF.f === 'chg' ? ' on' : ''}" data-rf="chg"><b>${ch}</b> ${ch === 1 ? 'change' : 'changes'} requested</button><button class="sf${RVF.f === 'wait' ? ' on' : ''}" data-rf="wait"><b>${wt}</b> waiting</button>${ccN ? `<button class="sf c${RVF.f === 'cc' ? ' on' : ''}" data-rf="cc"><b>${ccN}</b> copy ${ccN === 1 ? 'change' : 'changes'} from client</button>` : ''}${info('rv.nums')}</div>${bar}</div><div class="psa">${right}</div></div>
-    <div class="pch rv"><span>Code</span><span>Name</span><span>Subtype</span><span>Copy${info('col.copy')}</span><span>Client copy${info('col.ccopy')}</span><span>Zone</span>${hf('Decision', 'hdec', rfL[RVF.f] || '')}</div>${RVF.f !== 'all' ? pfoot(ss.length, list.length, 'rclr') : ''}${body}
-    ${others.length ? `<div class="addalt pad"><button class="tlink" id="addSigns" data-opener>${r.sentAt ? `+ Add them to this round <span class="mid">${nOf(others.length, 'new sign')} since you shared</span>` : r.live ? `+ Add back to this round <span class="mid">${others.length} taken out</span>` : `+ Add signs to this round <span class="mid">${others.length} not in it</span>`}${CHEV}</button></div>` : ''}
-    <div class="psec"><h3>General comments<sup>${gen.length}</sup></h3>${gen.map(c => `<div class="gc"><div class="gw">${c.client ? 'Client' : 'Daymark'}<span>${esc(fmtDate(c.at))}</span></div><div class="gt">${esc(c.text)}</div><button class="x" data-gx="${c.id}" title="Remove comment" aria-label="Remove comment">×</button></div>`).join('')}
-      <input class="gadd" id="gadd" placeholder="Add a comment about the whole round, then press Enter"></div>
-    ${earlier.length ? `<div class="psec"><h3>Other rounds<sup>${earlier.length}</sup></h3>${earlier.map(x => { const c = roundCounts(x); return `<div class="er" data-rsel="${x.id}"><b>${esc(x.name)}</b><span>${esc(roundState(x))}</span><span class="mono">${c.a} approved · ${c.c} changes</span><button class="tlink mid">Open</button></div>`; }).join('')}</div>` : ''}
-    <div class="tdel pad"><button class="tlink r" id="rdel">Delete this round</button></div>`; });
-  const rn = $('#rname'); rn.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') rn.blur(); }; rn.oninput = () => { rn.size = Math.max(rn.value.length, 6); }; rn.onchange = () => { const v = rn.value.trim(); if (!v) { rn.value = r.name; return; } patch('rounds', r.id, { name: v }); };
-  bindRows(E, render);
-  $$('[data-rf]', E).forEach(b => b.onclick = () => { RVF.f = RVF.f === b.dataset.rf ? 'all' : b.dataset.rf; render(); });
-  const rcl = $('#rclr', E); if (rcl) rcl.onclick = () => { RVF.f = 'all'; render(); };
-  const rp = $('#rpick', E); if (rp) rp.onclick = e => { e.stopPropagation(); menuAt(rp, [{ h: 'Review rounds' }, ...rs.map(x => ({ html: `<span class="gl"></span>${esc(x.name)}<small>${esc(roundState(x))}</small>`, on: x.id === r.id, act: () => { RV.sel = x.id; render(); } }))]); };
-  const hd = $('#hdec', E); if (hd) hd.onclick = e => { e.stopPropagation(); menuAt(hd, [{ h: 'Show' }, ...[['all', 'All signs', list.length], ['wait', 'Waiting', wt], ['ok', 'Approved', ok], ['chg', 'Changes requested', ch], ...(ccN ? [['cc', 'Copy from client', ccN]] : [])].map(([k, l, n]) => ({ html: `<span class="gl"></span>${l}<small>${n}</small>`, on: RVF.f === k, act: () => { RVF.f = k; render(); } }))]); };
-  $$('[data-use]', E).forEach(b => b.onclick = e => { e.stopPropagation(); const s = S.signs.get(b.dataset.use); const c = ccOf(s); if (!s || !c) return; patchSign(s.id, { copy: c.text, nc: 0 }, 'Copy from client in ' + r.name); toast(code(s) + ' now uses the client’s copy.', () => undo()); });
-  const R_ = () => S.rounds.get(r.id);
-  const setD = (s, d) => { const cur = { ...(R_().decisions || {}) }; const prev = cur[s.id]; cur[s.id] = { ...(prev || {}), d: d === 'ok' ? 'approve' : 'change', at: now(), by: S.me || '', prevSt: prev && prev.prevSt != null ? prev.prevSt : s.st }; put('rounds', { ...R_(), decisions: cur }); if (d === 'ok' && s.st === 'Draft') patchSign(s.id, { st: 'Approved' }, 'Approved by client in ' + r.name); if (d === 'chg' && s.st === 'Approved') patchSign(s.id, { st: 'Draft' }, 'Change requested in ' + r.name); };
-  $$('[data-ok]', E).forEach(b => b.onclick = e => { e.stopPropagation(); setD(S.signs.get(b.dataset.ok), 'ok'); });
-  $$('[data-chg]', E).forEach(b => b.onclick = e => { e.stopPropagation(); const id = b.dataset.chg; setD(S.signs.get(id), 'chg'); setTimeout(() => { const c = $(`[data-cm="${id}"]`); if (c) c.focus(); }, 60); });
-  $$('[data-clr]', E).forEach(b => b.onclick = e => { e.stopPropagation(); const s = S.signs.get(b.dataset.clr); const cur = { ...(R_().decisions || {}) }; const d = cur[s.id]; delete cur[s.id]; put('rounds', { ...R_(), decisions: cur }); if (d && d.prevSt && d.prevSt !== s.st) patchSign(s.id, { st: d.prevSt }, 'Decision undone in ' + r.name); });
-  $$('[data-mv]', E).forEach(b => b.onclick = e => { e.stopPropagation(); settleMove(r.id, b.dataset.mv, true); });
-  $$('[data-keep]', E).forEach(b => b.onclick = e => { e.stopPropagation(); settleMove(r.id, b.dataset.keep, false); });
-  $$('[data-out]', E).forEach(b => b.onclick = e => { e.stopPropagation(); const old = R_(); if (old.live && !old.sentAt) patch('rounds', r.id, { out: [...(old.out || []), b.dataset.out] }); else patch('rounds', r.id, { signs: (old.signs || old.insts || []).filter(x => x !== b.dataset.out) }); toast(code(S.signs.get(b.dataset.out)) + ' taken out of ' + r.name + '.', () => undo()); });
-  $$('[data-cm]', E).forEach(i => { i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { const v = i.value.trim(); if (v) addComment({ round: r.id, sign: i.dataset.cm, text: v }); i.value = ''; i.blur(); } if (e.key === 'Escape') i.blur(); }; });
-  const ga = $('#gadd'); ga.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { const v = ga.value.trim(); if (v) addComment({ round: r.id, text: v }); ga.value = ''; } if (e.key === 'Escape') ga.blur(); };
-  $$('[data-gx]', E).forEach(b => b.onclick = () => { const c = S.comments.get(b.dataset.gx); delDoc('comments', c.id); toast('Comment removed.', () => put('comments', c)); });
-  $$('[data-rsel]', E).forEach(x => x.onclick = () => { RV.sel = x.dataset.rsel; E.scrollTop = 0; render(); });
-  const aa = $('#apAll'); if (aa) aa.onclick = () => { const w = list.filter(s => dOf(s) === 'wait'); w.forEach(s => setD(s, 'ok')); toast(nOf(w.length, 'sign') + ' approved.', () => undo()); };
-  $('#newR').onclick = newRound;
-  const addIn = ids => { const o = R_(); if (o.live && !o.sentAt) patch('rounds', r.id, { out: (o.out || []).filter(x => !ids.includes(x)) }); else patch('rounds', r.id, { signs: [...(o.signs || []), ...ids] }); };
-  const ad = $('#addSigns'); if (ad) ad.onclick = e => { e.stopPropagation(); menuAt(ad, [{ html: '<span class="gl">+</span>Add all ' + others.length, act: () => addIn(others.map(s => s.id)) }, { sep: 1 }, ...others.slice(0, 60).map(s => ({ html: `<span class="gl">${esc(code(s))}</span>${esc(sTitle(s))}`, act: () => addIn([s.id]) }))]); };
-  $('#rdel').onclick = async () => { if (!await confirmBox('Delete ' + r.name + '?', 'Its decisions and comments go too. Signs are not changed.', 'Delete round')) return; [...S.comments.values()].filter(c => c.round === r.id).forEach(c => delDoc('comments', c.id)); delDoc('rounds', r.id); RV.sel = null; toast(r.name + ' deleted.', () => undo()); };
-  pageEnd('review');
-}
-newRound = async function () {
-  /* start a round: name it, then choose what goes in. Everything, only what is not approved yet, or pick by hand */
-  const all = liveSigns().filter(s => s.st !== 'Complete').sort(byCode); const prev = roundsSorted()[0];
-  const okIn = id => { const d = prev && decOf(prev, id); return d && d.d === 'approve'; };
-  const pick = new Set(all.map(s => s.id));
-  const row = s => `<label class="nrs"><input type="checkbox" data-nr="${s.id}" ${pick.has(s.id) ? 'checked' : ''}><span class="mono">${esc(code(s))}</span><span class="t">${esc(sTitle(s))}</span><span class="st">${okIn(s.id) ? 'Approved in ' + esc(prev.name) : esc(stLbl(s.st))}</span></label>`;
-  const { el, close } = modal(`<h2>Start a new round</h2><div class="mfields"><label><span>Name</span><input id="nrn" value="Round ${S.rounds.size + 1}"></label></div>
-    <div class="nrq"><span>Which signs go in this round?</span><div class="seg"><button data-pre="all" class="on">Every sign</button><button data-pre="open">Only signs not yet approved</button><button data-pre="none">Choose signs</button></div></div>
-    <div class="nrl">${revGroups(all).map(({ t, g }) => { return g.length ? `<div class="nrh">${t ? esc(pluralName(t.name)) : 'Marked locations'}</div>` + g.map(row).join('') : ''; }).join('') || '<p class="soft">No signs on the plan yet. Signs you mark join this round automatically until you share it.</p>'}</div>
-    <p class="soft nrn">Signs you add before sharing join this round automatically. Approvals from earlier rounds carry over.</p>
-    <div class="mfoot"><button class="btn" data-close>Cancel</button><button class="btn red" id="nrgo">Start round <span class="mono" id="nrc">${pick.size}</span></button></div>`, { wide: true });
-  const sync = () => { $$('[data-nr]', el).forEach(c => c.checked = pick.has(c.dataset.nr)); $('#nrc', el).textContent = pick.size; };
-  $$('[data-pre]', el).forEach(b => b.onclick = () => { $$('[data-pre]', el).forEach(x => x.classList.toggle('on', x === b)); pick.clear(); const k = b.dataset.pre; all.forEach(s => { if (k === 'all' || (k === 'open' && !okIn(s.id) && s.st === 'Draft')) pick.add(s.id); }); sync(); });
-  $$('[data-nr]', el).forEach(c => c.onchange = () => { if (c.checked) pick.add(c.dataset.nr); else pick.delete(c.dataset.nr); $$('[data-pre]', el).forEach(x => x.classList.remove('on')); $('#nrc', el).textContent = pick.size; });
-  $('#nrn', el).onkeydown = e => e.stopPropagation();
-  $('#nrgo', el).onclick = () => {
-    const decisions = {}; if (prev) for (const s of all) { const d = decOf(prev, s.id); if (d && d.d === 'approve' && pick.has(s.id)) decisions[s.id] = { ...d, carried: 1 }; }
-    const r = { id: uid('r'), name: $('#nrn', el).value.trim() || 'Review', created: now(), live: 1, signs: [], out: all.filter(s => !pick.has(s.id)).map(s => s.id), decisions };
-    close(); put('rounds', r); RV.sel = r.id; RVF.f = 'all'; render();
-    toast(`${r.name} started with ${nOf(pick.size, 'sign')}.`, () => { delDoc('rounds', r.id); RV.sel = null; render(); });
-  };
-};
-
 /* ---------- Production ---------- */
 /* ---------- Production (overhaul, Dec 13) ----------
    Purpose: get every sign specced, made and installed. Work happens by sign type within each phase, because that is how
@@ -403,15 +231,12 @@ newRound = async function () {
 /* no shop drawings step: Daymark doesn't usually get them (Vic, Dec 13) */
 /* Approved, Artworked and Installed come from the signs' own statuses, so they always match Index and Review. Issued, Proof and Made sit on the type (Vic, Dec 13) */
 const PSTEP = [['approved', 'Approved'], ['artworked', 'Artworked'], ['issued', 'Issued'], ['proof', 'Proof'], ['installed', 'Installed']];
-const artWait = s => !(typeOf(s.t) || {}).artLink || !artDone(s);
-const prodReady = s => s.st === 'Artworked' && !prodIssues(s).length && !artWait(s);
 /* Installed is never stored on the type: it is true only when every sign in that type and phase is installed (Complete). Vic, Dec 13 */
 const SSTEP = { approved: 1, artworked: 2, installed: 4 }; const srank = s => Math.max(0, STAT.indexOf(s.st || 'Draft'));
 const sstepN = (l, id) => l.filter(s => srank(s) >= SSTEP[id]).length;
 const tprod = (t, ph) => { const o = { ...(((t && t.prod) || {})[ph] || {}) }; Object.keys(SSTEP).forEach(k => delete o[k]); if (!o.proof && t && t.proof === 'approved') o.proof = 1; const l = t ? liveSigns().filter(s => s.t === t.letter && phOf(s) === ph) : []; if (l.length) Object.keys(SSTEP).forEach(k => { if (sstepN(l, k) === l.length) o[k] = 1; }); return o; };
 /* how far it is out the door: -1 not issued, 0 issued, 1 proofed (being made), 2 installed. No made step (Vic, Dec 13) */
 const tstage = (t, ph) => { const o = tprod(t, ph); return o.installed ? 2 : o.proof ? 1 : o.issued ? 0 : -1; };
-const daysAgo = ts => Math.max(0, Math.floor((now() - ts) / 864e5));
 const nzDate = v => v ? new Date(typeof v === 'number' ? v : v + 'T00:00').toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }) : '';
 function typeState(t, l) {
   /* what stands between this type and going out: spec gaps, artwork folder, client approval, artworking */
@@ -486,25 +311,33 @@ function renderProduction() {
     const rd = us.filter(u => cls(u) === 'ready').length; const out = us.filter(u => u.k >= 0).length; const allOut = us.length && out === us.length;
     const when = p.issued || Math.min(...us.map(u => tprod(u.t, p.id).issued).filter(x => typeof x === 'number'));
     return `<section class="phb" data-phase="${p.id}"><div class="phh1"><h2>${esc(p.name)}</h2>
-      <span class="phw"><span class="pe" data-phwho="${p.id}" title="Click to set the sign writer">${p.who ? esc(p.who) : '<span class="na">Add sign writer</span>'}</span><span class="dot">·</span><span class="pe" data-phdue="${p.id}" title="Click to set the install date">${p.due ? 'Install by ' + esc(nzDate(p.due)) : '<span class="na">Add install date</span>'}</span>${us.length ? `<span class="dot">·</span><span class="na">${out} of ${us.length} issued</span>` : ''}</span>
+      <span class="phw"><span class="phf"><small>Sign writer</small><span class="pe" data-phwho="${p.id}" title="Click to set the sign writer">${p.who ? esc(p.who) : '<span class="na">Add</span>'}</span></span><span class="phf"><small>Install by</small><span class="pe" data-phdue="${p.id}" title="Click to set the install date">${p.due ? esc(nzDate(p.due)) : '<span class="na">Add a date</span>'}</span></span>${us.length ? `<span class="phf"><small>Issued</small><span>${out} of ${nOf(us.length, 'sign type')}</span></span>` : ''}</span>
       <span class="phact">${allOut ? `<span class="phdone">${ARTK}Issued${isFinite(when) ? ' ' + esc(nzDate(when)) : ''}</span>` : rd ? `<button class="btn pri" data-phiss="${p.id}" data-tip="Mark the sign types that are ready as issued to ${esc(p.who || 'the sign writer')}">Issue ${rd} ready</button>` : ''}</span></div>
       <div class="phdw"><textarea class="phdesc" data-phdesc="${p.id}" rows="1" placeholder="What’s in this phase? eg. Entry and glass manifestation, installed before the pool opens" data-tip="A short description of this phase. The client sees it too">${esc(p.desc || '')}</textarea></div>
+      ${(() => { /* what's holding this phase up, in one line, so the next job is obvious (Vic, Dec 23) */ const hold = { client: 0, art: 0, spec: 0, h: 0, snag: 0 }; us.forEach(u => { hold.client += u.st.waitClient.length; hold.art += u.st.toArt.length + (u.st.noLink ? 0 : 0); hold.spec += u.st.gaps.length ? u.l.length : 0; hold.h += u.st.sgaps.length; hold.snag += u.l.filter(x => x.snag).length; });
+        const bits = [[hold.client, 'waiting on the client'], [hold.art, 'to artwork'], [hold.spec, 'need their spec finished'], [hold.h, 'need a height'], [hold.snag, 'with a snag']].filter(x => x[0]).map(([n, l]) => `<span><b>${n}</b> ${l}</span>`);
+        return us.length ? `<div class="phhold">${bits.length ? `<span class="phhl">Holding it up</span>${bits.join('')}` : `<span class="phok">${rd ? 'Nothing holding it up. Ready to issue.' : allOut ? 'All issued.' : 'Nothing holding it up.'}</span>`}</div>` : ''; })()}
       ${us.length ? `<div class="pch pt"><span></span><span></span><span>Sign type</span><span class="tdh">Where it’s at · next step</span><span class="pdh pdg">${PSTEP.map(([, l]) => `<span>${l}</span>`).join('')}</span><span></span></div>` + (shown.length ? shown.map(unitRow).join('') : '<div class="pempty sm">Nothing here matches.</div>') : `<div class="pempty sm">No signs in this phase yet. Use Move on a sign type, or right-click signs, to bring them in.</div>`}</section>`;
   }).join('');
   /* a timeline of the phases: each one runs from when it went out (or today) to its install date. The bar fills as
      its signs are installed; the red line is today. Drag a phase to reorder, double-click to rename (Vic, Dec 22) */
   const dOf = v => v ? (typeof v === 'number' ? v : new Date(v + 'T00:00').getTime()) : 0;
   const T0 = now(), span = phs.map(p => { const us = units.filter(u => u.p.id === p.id); const iss = us.map(u => tprod(u.t, p.id).issued).filter(x => typeof x === 'number'); const start = dOf(p.issued) || (iss.length ? Math.min(...iss) : 0); return { p, us, start, due: dOf(p.due) }; });
-  const ds = span.flatMap(x => [x.start, x.due]).filter(Boolean); const lo = Math.min(T0, ...ds) - 7 * 864e5, hi = Math.max(T0 + 30 * 864e5, ...ds) + 7 * 864e5; const X = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + '%';
+  const MS = (proj().ms || []).slice().sort((a, b) => (dOf(a.date) || 9e15) - (dOf(b.date) || 9e15));
+  const ds = [...span.flatMap(x => [x.start, x.due]), ...MS.map(m => dOf(m.date))].filter(Boolean); const lo = Math.min(T0, ...ds) - 7 * 864e5, hi = Math.max(T0 + 30 * 864e5, ...ds) + 7 * 864e5; const X = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + '%';
   const months = []; { const d = new Date(lo); d.setDate(1); d.setMonth(d.getMonth() + 1); while (d.getTime() < hi) { months.push(d.getTime()); d.setMonth(d.getMonth() + 1); } }
-  const nav = `<section class="ptl"><div class="ptlh"><h3>Timeline</h3></div>
+  /* the project programme: phases as bars, then the key dates for the whole job as milestones (Vic, Dec 23) */
+  const msRow = m => { const d = dOf(m.date), late = d && !m.done && d < T0 - 864e5; return `<div class="ptlr pms${m.done ? ' done' : ''}${late ? ' late' : ''}"><div class="phi msi"><button class="msck${m.done ? ' on' : ''}" data-msdone="${m.id}" aria-label="${m.done ? 'Mark not done' : 'Mark done'}" data-tip="${m.done ? 'Done. Click to undo' : 'Mark done'}">${m.done ? ARTK : ''}</button><span class="nm" data-msname="${m.id}" title="Double-click to rename">${esc(m.name)}<small>${m.done ? 'Done' : late ? 'Overdue' : d ? 'Due ' + esc(nzDate(d)) : 'No date yet'}</small></span><button class="phx" data-msrm="${m.id}" title="Remove ${esc(m.name)}" aria-label="Remove milestone">×</button></div>
+      <div class="ptlt">${months.map(x => `<i style="left:${X(x)}"></i>`).join('')}<em class="ptoday" style="left:${X(T0)}"></em>${d ? `<span class="msd" style="left:${X(d)}" data-tip="${esc(m.name)}, ${esc(nzDate(d))}. Click to change the date" data-msdate="${m.id}"></span><span class="ptld" style="left:${X(d)}">${esc(nzDate(d))}</span>` : `<span class="ptlnd" data-msdate="${m.id}">Add a date</span>`}</div><span></span></div>`; };
+  const msBlock = `<div class="ptlr ptlsub"><span class="ptlsh">Milestones</span><div></div><span></span></div>${MS.map(msRow).join('')}<div class="ptlr ptladd"><button class="tlink" id="addms">+ Add a milestone</button><span class="na">${MS.length ? 'Key dates for the whole job, eg. client sign-off or handover.' : `Key dates for the whole job. <button class="tlink" id="msdef">Add the usual ones</button>`}</span><span></span></div>`;
+  const nav = `<section class="ptl"><div class="ptlh"><h3>Programme</h3><span class="ptlhs">Phases and key dates. Red line is today.</span></div>
     <div class="ptlg"><div class="ptlr ptlax"><span></span><div class="ptlt">${months.map(m => `<i style="left:${X(m)}"><b>${new Date(m).toLocaleDateString('en-NZ', { month: 'short' })}</b></i>`).join('')}<em class="ptoday" style="left:${X(T0)}"><b>Today</b></em></div><span></span></div>
     ${span.map(({ p, us, start, due }, i) => { const n = us.reduce((a, u) => a + u.l.length, 0), inst = us.reduce((a, u) => a + u.l.filter(s => s.st === 'Complete').length, 0); const out = us.filter(u => u.k >= 0).length;
       const st = n && inst === n ? 'done' : out ? 'make' : 'plan'; const lab = { done: 'Installed', make: 'In production', plan: 'In design' }[st];
       const a = start || T0, b = due || 0;
       return `<div class="ptlr" data-goph="${p.id}"><div class="phi" draggable="true" data-phi="${p.id}" title="Drag to reorder. Double-click to rename."><span class="pn">${String(i + 1).padStart(2, '0')}</span><span class="nm"${p.desc ? ` data-tip="${esc(p.desc)}"` : ''}>${esc(p.name)}<small>${n ? `${inst} of ${n} installed` : 'No signs yet'}</small></span>${phs.length > 1 ? `<button class="phx" data-phrm="${p.id}" title="Remove ${esc(p.name)}" aria-label="Remove phase">×</button>` : ''}</div>
         <div class="ptlt">${months.map(m => `<i style="left:${X(m)}"></i>`).join('')}<em class="ptoday" style="left:${X(T0)}"></em>${b ? `<span class="ptlb ${st}" data-tip="${start ? 'From ' + esc(nzDate(start)) + ', when it went out' : 'From today'}, to install by ${esc(nzDate(b))}. Fills as signs are installed. Click to go to this phase" style="left:${X(Math.min(a, b))};width:calc(${X(Math.max(a, b))} - ${X(Math.min(a, b))})"><i style="width:${n ? Math.round(inst / n * 100) : 0}%"></i></span><span class="ptld" style="left:${X(b)}">${esc(nzDate(b))}</span>` : `<span class="ptlnd" data-phdue="${p.id}">Add an install date</span>`}</div>
-        <span class="ptls ${st}" data-tip="${{ done: 'Every sign in this phase is installed', make: 'Some or all of this phase is with the sign writer', plan: 'Nothing sent to the sign writer yet' }[st]}">${lab}</span></div>`; }).join('')}<div class="ptlr ptladd"><button class="tlink" id="addph2"><span class="pn">${String(phs.length + 1).padStart(2, '0')}</span>+ Add a phase</button><span class="na">Split the job into stages, eg. by area, supplier or install date.</span><span></span></div></div></section>`;
+        <span class="ptls ${st}" data-tip="${{ done: 'Every sign in this phase is installed', make: 'Some or all of this phase is with the sign writer', plan: 'Nothing sent to the sign writer yet' }[st]}">${lab}</span></div>`; }).join('')}<div class="ptlr ptladd"><button class="tlink" id="addph2"><span class="pn">${String(phs.length + 1).padStart(2, '0')}</span>+ Add a phase</button><span class="na">Split the job into stages, eg. by area, supplier or install date.</span><span></span></div>${msBlock}</div></section>`;
   const pj = proj(), stOn = pj.statusOn !== false;
   const pnote = `<div class="pnote"><div class="pnl"><b>Where we’re up to</b><span class="pnd">${pj.statusAt ? 'Updated ' + new Date(pj.statusAt).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' }) : 'A note on the whole project, not one sign'}</span><button class="tog${stOn ? ' on' : ''}" id="pnon" title="Print this note on the cover of each PDF export"><i></i>On export covers</button></div><textarea id="pnt" rows="2" placeholder="Add a note">${esc(pj.status || '')}</textarea></div>`;
   keepScroll(E, () => { E.innerHTML = phead('Production', null, esc(helpLine('production')), stats) + pnote
@@ -544,59 +377,21 @@ function renderProduction() {
   const ap2 = $('#addph2', E); if (ap2) ap2.onclick = async () => { const id = await newPhase(); if (id) { toast(phName(id) + ' added. Set its install date, then use Move on a sign type to bring signs in.'); setTimeout(() => { const b = $(`.phb[data-phase="${id}"]`); if (b) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 120); } };
   $$('.phi', E).forEach(it => it.ondblclick = async () => { const p = phases().find(x => x.id === it.dataset.phi); const v = await ask('Rename phase', [{ label: 'Name', value: p.name }]); if (v && v[0]) savePh(p.id, { name: v[0] }); });
   $$('[data-specfix]', E).forEach(b => b.onclick = e => { e.stopPropagation(); const [L, g] = b.dataset.specfix.split('|'); goFix(L, g); });
+  /* milestones: tick done, set a date, rename, remove (Vic, Dec 23) */
+  const saveMs = L => patchProject({ ms: L }); const msL = () => (proj().ms || []).slice();
+  const msEdit = (id, f) => saveMs(msL().map(m => m.id === id ? { ...m, ...f } : m));
+  $$('[data-msdone]', E).forEach(b => b.onclick = e => { e.stopPropagation(); const m = msL().find(x => x.id === b.dataset.msdone); msEdit(m.id, { done: !m.done }); toast(m.done ? m.name + ' not done.' : m.name + ' done.', () => undo()); });
+  $$('[data-msrm]', E).forEach(b => b.onclick = e => { e.stopPropagation(); const m = msL().find(x => x.id === b.dataset.msrm); saveMs(msL().filter(x => x.id !== m.id)); toast(m.name + ' removed.', () => undo()); });
+  $$('[data-msname]', E).forEach(n => n.ondblclick = async () => { const m = msL().find(x => x.id === n.dataset.msname); const v = await ask('Rename milestone', [{ label: 'Name', value: m.name }]); if (v && v[0]) msEdit(m.id, { name: v[0] }); });
+  $$('[data-msdate]', E).forEach(c => c.onclick = e => { e.stopPropagation(); const m = msL().find(x => x.id === c.dataset.msdate); const i = document.createElement('input'); i.type = 'date'; i.value = m.date || ''; i.className = 'msin'; const r = c.getBoundingClientRect(); Object.assign(i.style, { position: 'fixed', left: Math.min(r.left, innerWidth - 180) + 'px', top: r.bottom + 4 + 'px', zIndex: 60 }); document.body.appendChild(i); i.focus(); try { i.showPicker(); } catch (x) { } const done = () => { const v = i.value; i.remove(); if (v !== (m.date || '')) msEdit(m.id, { date: v }); }; i.onchange = done; i.onblur = done; i.onkeydown = ev => { if (ev.key === 'Escape') { i.onblur = null; i.remove(); } if (ev.key === 'Enter') done(); }; });
+  { const b = $('#addms', E); if (b) b.onclick = async () => { const v = await ask('New milestone', [{ label: 'Name', value: '', ph: 'eg. Client sign-off' }, { label: 'Date (optional)', value: '', type: 'date' }]); if (!v || !v[0]) return; saveMs([...msL(), { id: uid('m'), name: v[0], date: v[1] || '', done: false }]); toast(v[0] + ' added.', () => undo()); }; }
+  { const b = $('#msdef', E); if (b) b.onclick = () => { saveMs(['Design sign-off', 'Client approval', 'Artwork finished', 'Issued to sign writer', 'Proofs approved', 'Install', 'Handover'].map(n => ({ id: uid('m'), name: n, date: '', done: false }))); toast('Seven usual milestones added. Click Add a date on each.', () => undo()); }; }
   const ap = $('#addph', E); if (ap) ap.onclick = async () => { const id = await newPhase(); if (id) toast(phName(id) + ' added. Use Move to phase on a sign type to bring signs in.'); };
   $$('[data-art]', E).forEach(b => b.onclick = async e => { e.stopPropagation(); const t = typeOf(b.dataset.art); const old = t.artLink || ''; const v = await ask('Artwork link for ' + pluralName(t.name), [{ label: 'Dropbox folder for this sign type. Keep all its artwork in this one folder for the sign writer.', value: old, ph: 'https://www.dropbox.com/…' }], 'Save link'); if (!v) return; put('types', { ...typeOf(t.letter), artLink: v[0] }); toast(v[0] ? 'Artwork link saved.' : 'Artwork link removed.', () => undo()); });
   pageEnd('production');
 }
 movePhase = function (ids, ph) { const n = ids.filter(id => { const s = S.signs.get(id); return s && phOf(s) !== ph; }); n.forEach(id => { const s = S.signs.get(id); patchSign(id, { ph }, 'Phase: ' + phName(phOf(s)) + ' → ' + phName(ph)); }); PG.sel.clear(); toast(nOf(n.length, 'sign') + ' moved to ' + phName(ph) + '.', n.length ? () => undo() : null); render(); };
 
-/* ---------- client view (#review-<pid>): the plan screen, read and decide only ---------- */
-renderClient = function () {
-  const main = $('#main'); const r = clientRound();
-  if (!r) { if (C.pv) { C.pv.destroy(); C.pv = null; } main.innerHTML = `<section class="view wk on"><div class="float psheet"><div class="psh"><div><h1>Nothing to review yet</h1><p>Daymark hasn’t shared a review round for this project yet. You’ll get a link when it’s ready.</p></div></div></div></section>`; return; }
-  const list = rSigns(r); const plans = [...new Set(list.map(s => s.plan))].map(id => S.plans.get(id)).filter(Boolean);
-  if (!C.plan || !plans.some(p => p.id === C.plan)) C.plan = (plans[0] || {}).id;
-  if (!main.querySelector('#stage.cview')) {
-    main.innerHTML = `<section class="stage cview lon" id="stage">
-      <div class="float" id="zoompill"><button id="czout" aria-label="Zoom out" title="Zoom out">[−]</button><span class="pct" id="czv">100%</span><button id="czin" aria-label="Zoom in" title="Zoom in">[+]</button><button id="czfit" title="Fit the plan">Fit</button></div>
-      <div class="float" id="plist"><div class="lh"><b>Signs</b><sup id="ccount"></sup></div><div class="cintro" id="cintro"></div><div class="tree" id="ctree"></div><div class="rfoot" id="cfoot"></div></div>
-      <div class="float" id="plbar"><div class="pltabs" id="cpltabs"></div></div>
-      <div class="float" id="hint"></div>
-      <aside class="float" id="insp"></aside></section>`;
-    if (C.pv) C.pv.destroy();
-    C.pv = new PlanView($('#stage'), pv => { const rr = clientRound(); if (!rr) return ''; let s = marksSvg(pv, C.plan, { noNotes: true }); for (const x of rSigns(rr)) if (x.plan === C.plan) { const d = decOf(rr, x.id); const one = (q, k) => pinSvg(pv, q, { k, sel: C.sel === x.id, hover: C.hover === x.id, bad: !!(d && d.d === 'change') }); s += one(x, (x.more || []).length ? -1 : null) + (x.more || []).map((m, i) => one({ ...x, x: m[0], y: m[1] }, i)).join(''); if (d && d.pos) s += moveGhost(pv, x, d.pos, 'New position'); } $('#czv') && ($('#czv').textContent = Math.round(pv.V.z / pv.target().z * 100) + '%'); return s; });
-    C.pv.inset = { l: 452, r: 16, t: 68, b: 68 };
-    const st = $('#stage');
-    st.addEventListener('wheel', e => { if (e.target.closest('#insp,#plist,.menu')) return; C.pv.wheel(e); }, { passive: false });
-    let drag = null;
-    st.addEventListener('pointerdown', e => { if (e.target.closest('.float,.menu')) return;
-      if (C.pick) { const rc = st.getBoundingClientRect(); const rr = clientRound(); const sid = C.pick; const d = decOf(rr, sid) || {}; put('rounds', { ...rr, decisions: { ...(rr.decisions || {}), [sid]: { ...d, d: 'change', at: now(), by: S.me || '', pos: [C.pv.bx(e.clientX - rc.left), C.pv.by(e.clientY - rc.top)], posDone: '' } } }); const sg = S.signs.get(sid); if (sg && sg.st === 'Approved') patchSign(sid, { st: 'Draft' }, 'Change asked by client in ' + rr.name); C.pick = null; toast('New position marked. Add a comment if it helps.'); renderClient(); return; }
-      const g = e.target.closest('g[data-id]'); if (g) { C.sel = g.dataset.id; renderClient(); return; } drag = { s: [e.clientX, e.clientY], v: { ...C.pv.V } }; st.setPointerCapture(e.pointerId); });
-    st.addEventListener('pointermove', e => { if (!drag) { const g = e.target.closest('g[data-id]'); const h = g && !e.target.closest('.float') ? g.dataset.id : null; if (h !== C.hover) { C.hover = h; C.pv.draw(); cRowHover(h, true); } return; } C.pv.V.x = drag.v.x + e.clientX - drag.s[0]; C.pv.V.y = drag.v.y + e.clientY - drag.s[1]; C.pv.draw(); });
-    st.addEventListener('pointerup', e => { if (drag && Math.hypot(e.clientX - drag.s[0], e.clientY - drag.s[1]) < 4) { C.sel = null; renderClient(); } drag = null; });
-    $('#czin').onclick = () => C.pv.zoomBy(1.4); $('#czout').onclick = () => C.pv.zoomBy(1 / 1.4); $('#czfit').onclick = () => C.pv.fit(true);
-    setTimeout(() => C.pv && C.pv.fit(false), 30);
-  }
-  const st = $('#stage'); st.classList.toggle('picking', !!C.pick);
-  $('#hint').innerHTML = C.pick ? `<b class="mp">Mark the new position</b>Click the plan where ${esc(code(S.signs.get(C.pick)))} should go. Esc to cancel.` : ''; $('#hint').classList.toggle('on', !!C.pick);
-  const pl = S.plans.get(C.plan);
-  $('#cpltabs').innerHTML = plans.map(p => `<div class="ptab ${p.id === C.plan ? 'on' : ''}"><button class="ptn" data-cpl="${p.id}">${esc(p.name)}</button></div>`).join('');
-  $$('[data-cpl]').forEach(b => b.onclick = () => { C.plan = b.dataset.cpl; C.sel = null; C.pv.fitted = null; renderClient(); setTimeout(() => C.pv.fit(true), 20); });
-  if (pl) C.pv.setLayers(revLayers(lastRev(pl)), 'c' + pl.id, lastRev(pl).wo);
-  const c = roundCounts(r); const ok = c.a, ch = c.c, wt = c.w;
-  $('#ccount').textContent = list.length;
-  $('#cintro').innerHTML = `<h2>${esc(r.name)}</h2><p>${esc(helpLine('client'))}</p>${aboutBtn('client')}<div class="rstat"><span><b>${ok}</b> approved</span><span class="${ch ? 'c' : ''}"><b>${ch}</b> ${ch === 1 ? 'change' : 'changes'}</span><span><b>${wt}</b> to review</span></div><div class="rprog"><i class="ok" style="flex:${ok}"></i><i class="ch" style="flex:${ch}"></i><i class="wt" style="flex:${wt}"></i></div>`;
-  $('#ctree').innerHTML = revGroups(list).map(({ t, g: l }) => { return `<section class="lsec"><div class="lg">${t ? tpillOf(t) : '<span class="tp un">·</span>'}<span>${t ? esc(pluralName(t.name)) : 'Sign type to be confirmed'}</span><sup>${l.length}</sup></div>${subList(t, l, s => { const d = decOf(r, s.id); return `<button class="lr${C.sel === s.id ? ' on' : ''}" data-row="${s.id}"><span class="c">${esc(code(s))}</span><span class="t">${esc(s.what || (s.t ? 'No name yet' : 'Not described yet'))}</span>${d ? (d.d === 'approve' ? '<i class="cdk ok" title="Approved">✓</i>' : '<i class="f" title="Change requested"></i>') : '<i></i>'}<span class="m">${s.copy ? '“' + esc(String(s.copy).replace(/\n+/g, ' / ')) + '” · ' : ''}${d ? (d.d === 'approve' ? 'Approved' : '<span class="fx">Change requested</span>') : 'To review'}</span></button>`; })}</section>`; }).join('');
-  /* the client works through the signs, then sends their review once, so Daymark gets one clear moment (Vic, Dec 13) */
-  $('#cfoot').innerHTML = (c.n && ok === c.n) ? '<div class="cdone">Every sign is approved. Thank you.</div>' : r.submittedAt ? `<div class="cdone">Sent to Daymark ${esc(nzDate(r.submittedAt))}. You can still make changes.</div>${wt ? `<button class="tlink" id="capprove">Approve the rest (${wt})</button>` : ''}` : `<button class="btn red" id="csub">Send my review to Daymark</button>${wt ? `<button class="tlink" id="capprove" title="Approves every sign you haven't decided on yet">Approve the rest (${wt})</button>` : ''}`;
-  const csb = $('#csub'); if (csb) csb.onclick = async () => { if (wt && !await confirmBox('Send your review?', nOf(wt, 'sign') + ' still ' + (wt === 1 ? 'has' : 'have') + ' no decision. You can come back and finish them later.', 'Send review')) return; sendMyAnswers(); toast('Sent to Daymark. Thank you.'); };
-  $$('#ctree [data-row]').forEach(x => { x.onmouseenter = () => { C.hover = x.dataset.row; C.pv.draw(); }; x.onmouseleave = () => { C.hover = null; C.pv.draw(); }; });
-  if (C.hover) cRowHover(C.hover);
-  $$('#ctree [data-row]').forEach(x => { x.onclick = () => { C.sel = x.dataset.row; const s = S.signs.get(C.sel); if (s.plan !== C.plan) { C.plan = s.plan; C.pv.fitted = null; } renderClient(); const z = C.pv.V.z; const I = C.pv.inset; C.pv.glide({ z, x: I.l + (C.pv.W - I.l - I.r) / 2 - s.x * z, y: I.t + (C.pv.H - I.t - I.b) / 2 - s.y * z }); }; });
-  const ca = $('#capprove'); if (ca) ca.onclick = () => { const rr = clientRound(); const d = { ...(rr.decisions || {}) }; rSigns(rr).forEach(s => { if (!d[s.id]) { d[s.id] = { d: 'approve', at: now(), by: S.me || '' }; if (s.st === 'Draft') patchSign(s.id, { st: 'Approved' }, 'Approved by client in ' + rr.name); } }); put('rounds', { ...rr, decisions: d, approvedAt: now() }); toast('Round approved. Thank you.'); };
-  C.pv.inset = { l: 452, r: C.sel ? 452 : 16, t: 68, b: 68 };
-  renderClientInsp(r); C.pv.draw(); autoAbout();
-};
 renderClientInsp = function (r) {
   const el = $('#insp'); const s = C.sel && S.signs.get(C.sel); el.classList.toggle('open', !!s); if (!s) return;
   const t = typeOf(s.t), d = decOf(r, s.id), sp = effSpec(s), a = altOf(s), z = zoneOf(s); const coms = [...S.comments.values()].filter(x => x.round === r.id && x.sign === s.id && !x.note).sort((x, y) => x.at - y.at);
@@ -666,7 +461,3 @@ renderMarkInsp = function (el, m) {
   $('#mdel', el).onclick = () => { delDoc('marks', m.id); P.mk = null; if (P.zoneF === m.id) P.zoneF = ''; renderPlanStage(); toast(label + ' deleted.', () => put('marks', m)); };
 };
 
-function cRowHover(id, fromPlan) {
-  $$('#ctree [data-row].hov').forEach(r => r.classList.remove('hov')); if (!id) return;
-  const r = $(`#ctree [data-row="${id}"]`); if (!r) return; r.classList.add('hov'); if (fromPlan) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}

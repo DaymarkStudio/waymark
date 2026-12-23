@@ -18,7 +18,6 @@ const safeUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^htt
 /* sign type names are used as written, never made plural (Vic, Dec 14: Hanging, not Hangings) */
 const pluralName = n => String(n || '').trim();
 const stLbl = st => st === 'Approved' ? 'Approved by client' : (st || '');
-const sdCls = st => ({ Approved: 'appr', Artworked: 'art', Complete: 'done' })[st] || '';
 const sdot = st => `<i class="sdot ${esc(st || "Draft")}"></i>`;
 const SHAPES = ['circle', 'square', 'triangle', 'diamond'];
 const COLOUR_SYS = ['PMS', 'Dulux', 'Resene', 'Other'];
@@ -49,7 +48,7 @@ function subProjects() {
   S.db.collection('projects').onSnapshot(snap => {
     S.projects.clear(); snap.docs.forEach(d => S.projects.set(d.id, { id: d.id, ...d.data() }));
     if (!snap.metadata.fromCache) S.projLoaded = true; changed('projects'); setTimeout(maybeMigrate, 0);
-  }, e => { S.projLoaded = true; toast('Storage error: ' + (e && e.code || 'unavailable')); changed('projects'); });
+  }, e => { S.projLoaded = true; toast('Couldn’t load the project. Check your connection, then reload the page.' + (e && (e.code || e.message) ? ' (' + (e.code || e.message) + ')' : '')); changed('projects'); });
 }
 let projUnsubs = [];
 function openProject(pid) {
@@ -70,7 +69,7 @@ function openProject(pid) {
 }
 const chains = new Map();
 function queueWrite(path, fn) {
-  const p = (chains.get(path) || Promise.resolve()).then(fn).catch(e => { console.error(e); toast(e && e.code === 'quota_exceeded' ? 'Storage is full for this tool.' : 'Could not save: ' + (e && (e.code || e.message) || 'error')); });
+  const p = (chains.get(path) || Promise.resolve()).then(fn).catch(e => { console.error(e); toast(e && e.code === 'quota_exceeded' ? 'Storage is full. Remove some large images or PDFs, then try again.' : 'That change didn’t save. Check your connection, then make the change again.' + (e && (e.code || e.message) ? ' (' + (e.code || e.message) + ')' : '')); });
   chains.set(path, p); return p;
 }
 function clean(o) { const r = {}; for (const k in o) if (k !== 'id' && o[k] !== undefined) r[k] = o[k]; return JSON.parse(JSON.stringify(r)); }
@@ -111,7 +110,7 @@ function touchProject() { if (!S.pid || S.client) return; clearTimeout(touchT); 
 function flushTouch() {
   clearTimeout(touchT); const p = proj(); if (!p.id || p.model !== 3) return;
   const l = liveSigns(); const st = { signs: l.filter(s => s.t).length, unassigned: l.filter(s => !s.t).length, resolve: l.filter(toResolve).length, plans: S.plans.size, types: S.types.size };
-  if (JSON.stringify(st) !== JSON.stringify(p.stats || {})) putProject({ ...p, stats: st, updated: now() });
+  if (JSON.stringify(st) !== JSON.stringify(p.stats || {}) || (S.meName && (p.updatedBy !== S.meName || now() - (p.updated || 0) > 6e5))) putProject({ ...p, stats: st, updated: now(), ...(S.meName ? { updatedBy: S.meName } : {}) });
 }
 
 /* ---------- data model ----------
@@ -135,21 +134,18 @@ const code = s => { if (!s.t) return String(s.sp ?? ''); const t = typeOf(s.t); 
 const typeCol = t => (t && t.color) || '';
 /* subtypes take lighter tints of their type's colour (Standard keeps the full colour) */
 const TINTS = [.42, .64, .26, .54, .74, .34];
-function mixHex(c, w, k) { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''), n = /^#?([0-9a-f]{6})$/i.exec(w); if (!m || !n) return c; const a = parseInt(m[1], 16), b = parseInt(n[1], 16); const ch = s => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join(''); }
 const altCol = (t, a, fb) => typeCol(t) || fb || ''; /* subtypes share the type colour; the code tells them apart */
 const signCol = s => altCol(typeOf(s.t), altOf(s));
 /* a type's signs split by subtype, Standard first. Only for types that have subtypes */
 const subGroups = (t, g) => { const ids = new Set((t.alts || []).map(a => a.id)); const k = s => ids.has(s.alt) ? s.alt : ''; return [null, ...(t.alts || [])].map(a => ({ a, g: g.filter(s => k(s) === (a ? a.id : '')) })).filter(o => o.g.length); };
 const hasSubs = t => !!(t && (t.alts || []).length);
 function subList(t, g, row, q = x => 1) { if (!hasSubs(t)) return g.map(row).join(''); return subGroups(t, g).map(({ a, g: l }) => !a ? l.map(row).join('') : `<div class="sbh"><span class="tp sbp" style="${tpc(typeCol(t) || '#0B0B0B')}">${esc(t.letter + (a ? '·' + altCode(t, a) : ''))}</span><span>${esc(a ? a.name : 'Standard')}</span><sup>${l.reduce((n, x) => n + q(x), 0)}</sup></div>` + l.map(row).join('')).join(''); }
-const pillSty = t => { const c = typeCol(t); return c ? ` style="background:${c};color:${(typeof lightCol === 'function' && lightCol(c)) ? '#231f20' : '#fff'}"` : ''; };
 const altIdx = s => { const t = typeOf(s.t); const k = altKey(s); return k ? 1 + (t.alts || []).findIndex(a => a.id === k) : 0; };
 const byCode = (a, b) => (a.t || '~').localeCompare(b.t || '~') || (a.t ? altIdx(a) - altIdx(b) || numOf(a).n - numOf(b).n || numOf(a).k - numOf(b).k : (a.sp || 0) - (b.sp || 0));
 const plansSorted = () => [...S.plans.values()].sort((a, b) => (a.order || 0) - (b.order || 0) || (a.created || 0) - (b.created || 0));
 const curPlan = () => S.plans.get(S.plan) || plansSorted()[0] || null;
 const zonesOn = pid => [...S.marks.values()].filter(m => m.kind === 'zone' && m.level === pid).sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }));
 const inRect = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
-function inPoly(x, y, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
 const zoneBox = z => { if (z.rect) return z.rect; const xs = z.pts.map(p => p[0]), ys = z.pts.map(p => p[1]); const x = Math.min(...xs), y = Math.min(...ys); return [x, y, Math.max(...xs) - x, Math.max(...ys) - y]; };
 const inZone = (x, y, z) => z ? (z.pts ? inPoly(x, y, z.pts) : z.rect ? inRect(x, y, z.rect) : false) : false;
 const zoneOf = s => zonesOn(s.plan).find(z => inZone(s.x, s.y, z));
@@ -417,19 +413,19 @@ async function uploadFile(file, opts = {}) {
 }
 async function saveFile(filename, data) {
   if (!S.downloads) { toast('Downloads are not available in this view.'); return; }
-  try { await S.downloads.save({ filename, data }); if (typeof commitX === 'function') commitX(); } catch (e) { if (e && e.code !== 'declined') toast('Could not save: ' + (e.code || e.message)); }
+  try { await S.downloads.save({ filename, data }); if (typeof commitX === 'function') commitX(); } catch (e) { if (e && e.code !== 'declined') toast('Couldn’t save the file. Try again.' + (e.code || e.message ? ' (' + (e.code || e.message) + ')' : '')); }
 }
 async function names(ids) { const out = {}; ids = [...new Set(ids.filter(Boolean))]; if (S.user && ids.length) { try { const ps = await S.user.profiles(ids); ids.forEach(id => out[id] = (ps[id] && ps[id].name) || ''); } catch (e) { } } return out; }
 
 /* ---------- shared UI ---------- */
 let tt = 0;
 function toast(msg, undo) { const t = $('#toast'); if (!t) return; t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>Undo</button>' : ''}`; t.hidden = false; if (undo) t.querySelector('button').onclick = () => { undo(); t.hidden = true; }; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, undo ? 6000 : 3200); }
-function saved() { toast('Saved'); }
+function saved() { toast('Saved.'); }
 function closeMenus() { $$('.menu,.pop').forEach(m => m.remove()); }
 /* menu anchored to an element; items: {h}|{sep}|{html,on,act} */
 function menuAt(anchor, items, up, host) {
   closeMenus(); host = host || document.body; const m = document.createElement('div'); m.className = 'menu' + (host === document.body ? ' fx' : '');
-  m.innerHTML = items.map((it, k) => it.sep ? '<div class="sep"></div>' : it.h ? `<div class="h">${esc(it.h)}</div>` : `<button data-k="${k}" class="${it.on ? 'on' : ''} ${it.danger ? 'danger' : ''}">${it.html}</button>`).join('');
+  m.innerHTML = items.map((it, k) => it.sep ? '<div class="sep"></div>' : it.h ? `<div class="h">${esc(it.h)}</div>` : it.dis ? `<div class="mnote">${it.html}</div>` : `<button data-k="${k}" class="${it.on ? 'on' : ''} ${it.danger ? 'danger' : ''}">${it.html}</button>`).join('');
   host.appendChild(m); const r = anchor.getBoundingClientRect(), hr = host === document.body ? { left: 0, top: 0 } : host.getBoundingClientRect();
   const W = host === document.body ? innerWidth : host.clientWidth, H = host === document.body ? innerHeight : host.clientHeight;
   let x = r.left - hr.left, y = up ? r.top - hr.top - m.offsetHeight - 6 : r.bottom - hr.top + 6;
@@ -449,7 +445,7 @@ function modal(html, opts = {}) {
 }
 function ask(title, fields, okLabel) {
   return new Promise(res => {
-    const { el, close } = modal(`<h2>${esc(title)}</h2><div class="mfields">${fields.map((f, k) => `<label><span>${esc(f.label)}</span><input data-f="${k}" class="${f.mono ? 'mono' : ''}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" ${f.max ? `maxlength="${f.max}"` : ''}></label>`).join('')}</div><div class="mfoot"><button class="btn" data-close>Cancel</button><button class="btn pri" id="mok">${esc(okLabel || 'Save')}</button></div>`, { onClose: () => res(null) });
+    const { el, close } = modal(`<h2>${esc(title)}</h2><div class="mfields">${fields.map((f, k) => `<label><span>${esc(f.label)}</span><input data-f="${k}"${f.type ? ` type="${esc(f.type)}"` : ''} class="${f.mono ? 'mono' : ''}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" ${f.max ? `maxlength="${f.max}"` : ''}></label>`).join('')}</div><div class="mfoot"><button class="btn" data-close>Cancel</button><button class="btn pri" id="mok">${esc(okLabel || 'Save')}</button></div>`, { onClose: () => res(null) });
     const go = () => { const v = $$('[data-f]', el).map(i => i.value.trim()); el.parentElement.onclick = null; $('#modal').hidden = true; $('#modal').innerHTML = ''; res(v); };
     el.querySelector('#mok').onclick = go; el.onkeydown = e => { if (e.key === 'Enter') go(); };
   });
@@ -460,9 +456,6 @@ function confirmBox(title, body, okLabel) {
     el.querySelector('#mok').onclick = () => { $('#modal').hidden = true; $('#modal').innerHTML = ''; res(true); };
   });
 }
-const shapeSvg = (shape, col = 'currentColor', r = 6) => shape === 'square' ? `<rect x="${-r + .5}" y="${-r + .5}" width="${2 * r - 1}" height="${2 * r - 1}" fill="${col}"/>` : shape === 'triangle' ? `<path d="M0,${-r - 1} L${r + .5},${r - 1} L${-r - .5},${r - 1}Z" fill="${col}"/>` : shape === 'diamond' ? `<path d="M0,${-r - 1}L${r + 1},0L0,${r + 1}L${-r - 1},0Z" fill="${col}"/>` : `<circle r="${r}" fill="${col}"/>`;
-const shapeIcon = (shape, sz = 12) => `<svg class="shp" viewBox="-8 -8 16 16" width="${sz}" height="${sz}">${shapeSvg(shape || 'circle')}</svg>`;
-
 /* list selection, the same on every list: click selects, Shift-click selects a range, Cmd/Ctrl-click or the box adds one,
    double-click shows it on the plan, Esc clears, Cmd/Ctrl+A selects everything shown */
 let LSEL = null;

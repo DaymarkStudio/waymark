@@ -105,7 +105,7 @@ locationsPage = async function (doc, docTitle, t, pl, l) {
 
 /* ---------- Client review: the paper version of the Review page ---------- */
 exportReviewPDF = async function () {
-  if (!needPdf()) return; const signs = liveSigns().filter(inXS); if (!signs.length) return toast('Mark some signs on the plan first.');
+  if (!needPdf()) return; const signs = liveSigns().filter(inXS); if (!signs.length) return toast('Mark some signs on a plan first.');
   toast('Making the client review…'); await loadXFonts(); await loadBrand(); const doc = pxDoc(); coverPage(doc, GR.W, GR.H, 1, 'Wayfinding');
   /* how to review, in four steps */
   newPage(doc); dTitle(doc, '', 'How to review');
@@ -123,7 +123,7 @@ exportReviewPDF = async function () {
     const body = []; for (const g of groups) { body.push([{ content: (g.name + '   ' + g.l.length).toUpperCase(), colSpan: 6, _sub: 1, styles: { font: FN.m()[0], fontStyle: 'bold', fontSize: pt(12), textColor: XC.ink, lineColor: XC.ink, lineWidth: { top: 2, bottom: .75 }, cellPadding: { top: 16, bottom: 8, left: 0, right: 0 }, minCellHeight: 0 } }]); g.l.forEach(s => body.push([code(s), (s.what || 'No name yet') + '\n' + (s.t ? (typeOf(s.t) || {}).name || '' : 'Sign type to be confirmed'), [pdfCopy(s, 'Text to come'), arrWords(s.dir) ? 'Arrows: ' + arrWords(s.dir) : ''].filter(Boolean).join('\n').replace('No copy required', 'No text on this sign'), '', '', ''])); }
     newPage(doc); dTitle(doc, pl.name, 'Review checklist'); const y0 = xLead(doc, 'Tick Location if the location is correct, and Content if the content is correct. Write anything that should change under Comments.');
     doc.autoTable({ ...dTable({ styles: { ...dTable().styles, minCellHeight: 78 }, headStyles: { ...dTable().headStyles, minCellHeight: 0 } }), startY: y0, showHead: 'everyPage', head: [['CODE', 'SIGN', 'CONTENT', 'LOCATION', 'CONTENT', 'COMMENTS']], body,
-      columnStyles: { 0: { ...pxMono(), fontSize: pt(12), cellWidth: GR.CW }, 1: { cellWidth: gw(2) }, 2: { cellWidth: gw(4) }, 3: { cellWidth: GR.CW }, 4: { cellWidth: GR.CW } },
+      columnStyles: { 0: { ...pxMono(), fontSize: pt(12), cellWidth: GR.CW }, 1: { cellWidth: gw(2) }, 2: { cellWidth: gw(4), cellPadding: { top: 8, bottom: 8, left: 0, right: 32 } }, 3: { cellWidth: GR.CW }, 4: { cellWidth: GR.CW } },
       didDrawCell: d => { if (d.section === 'body' && !(d.row.raw && d.row.raw[0] && d.row.raw[0]._sub) && (d.column.index === 3 || d.column.index === 4)) box(d.doc, d.cell.x, d.cell.y + 9); },
       didDrawPage: d => { if (d.pageNumber > 1) dTitle(doc, pl.name, 'Review checklist, continued'); } });
   }
@@ -264,8 +264,11 @@ let XBIG = true; /* every export uses the clear title: small mono line, then the
     /* type pages: the type is the big line, the page kind sits above. Other pages: the page kind is big, the project scope sits above */
     const big = code ? grey : black, small = code ? String(black || '').toUpperCase() + '  [' + code + ']' : String(grey || '').toUpperCase();
     /* the small label sits top right, in line with the document name in the footer, so the big title has room (Vic, Dec 21) */
-    F(doc, 'm', 12); doc.setTextColor(XC.ink); doc.text(small, D.W * .675, D.M + 12);
-    F(doc, 'r', 40); doc.setTextColor(XC.ink); doc.text(String(big || ''), D.M - 3, D.M + 40, { charSpace: -.4 }); }; }
+    /* long names: the big title gets smaller, then shortens, so it never runs into the label; the label never runs off the page (Vic, Dec 23) */
+    const fit = (t, w) => { t = String(t || ''); if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+    F(doc, 'm', 12); doc.setTextColor(XC.ink); doc.text(fit(small, (D.W - D.M - D.W * .675) * .9), D.W * .675, D.M + 12);
+    const bw = D.W * .675 - D.M - 40; let bf = 40; F(doc, 'r', bf); while (bf > 26 && doc.getTextWidth(String(big || '')) > bw) { bf -= 2; F(doc, 'r', bf); }
+    doc.setTextColor(XC.ink); doc.text(fit(big, bw), D.M - 3, D.M + 40, { charSpace: -.4 * bf / 40 }); }; }
 { const _spec = exportSpecPDF; exportSpecPDF = async function (...a) { const keep = { top: D.top, lab: D.lab, body: D.body }; XBIG = true; Object.assign(D, { top: 140, lab: 162, body: 204 }); try { return await _spec(...a); } finally { Object.assign(D, keep); } }; }
 
 /* Spec document: a page for each sign (or group of identical signs) with its own spec, after its type */
@@ -297,14 +300,14 @@ async function exportTypesPDF() {
     /* a list like the plan panel: the type's colour pill, its name and count, then a short description underneath (Vic, Dec 22) */
     const GAP = 60, cw = (D.W - 2 * D.M - GAP) / 2, top = D.lab, PILL = 56;
     let col = 0, y = top; const start = () => { newPage(doc); dTitle(doc, scopeLine(), 'Sign types'); col = 0; y = top; };
-    const meas = t => { F(doc, 'r', 17); const dl = t.desc ? doc.splitTextToSize(t.desc, cw - PILL - 20) : []; const subs = (t.alts || []).map(a => '[' + altCode(t, a) + '] ' + a.name); F(doc, 'm', 12); const sl = subs.length ? doc.splitTextToSize(('Subtypes: ' + subs.join('   ')).toUpperCase(), cw - PILL - 20) : []; return { dl, sl, h: 30 + 34 + dl.length * 23 + (sl.length ? 10 + sl.length * 18 : 0) + 24 }; };
+    const meas = t => { F(doc, 'b', 26); const nl = doc.splitTextToSize(t.name || 'Sign type', cw - PILL - 90); F(doc, 'r', 17); const dl = t.desc ? doc.splitTextToSize(t.desc, cw - PILL - 20) : []; const subs = (t.alts || []).map(a => '[' + altCode(t, a) + '] ' + a.name); F(doc, 'm', 12); const sl = subs.length ? doc.splitTextToSize(('Subtypes: ' + subs.join('   ')).toUpperCase(), cw - PILL - 20) : []; return { nl, dl, sl, h: 30 + 34 + (nl.length - 1) * 32 + dl.length * 23 + (sl.length ? 10 + sl.length * 18 : 0) + 24 }; };
     start();
     for (const t of types) {
       const m = meas(t);
       if (y + m.h > D.end + 10) { if (col === 0) { col = 1; y = top; } else start(); }
       const x = D.M + col * (cw + GAP); doc.setDrawColor(XC.ink); doc.setLineWidth(1); doc.line(x, y, x + cw, y);
       let ty = y + 46; xpill(doc, x, ty - 9, t, 17);
-      const tx = x + PILL + 20; F(doc, 'b', 26); doc.setTextColor(XC.ink); const nm = doc.splitTextToSize(t.name || 'Sign type', cw - PILL - 90)[0]; doc.text(nm, tx, ty);
+      const tx = x + PILL + 20; /* a long name wraps, never cut off (Vic, Dec 23) */ F(doc, 'b', 26); doc.setTextColor(XC.ink); doc.text(m.nl, tx, ty, { lineHeightFactor: 32 / 26 }); ty += (m.nl.length - 1) * 32; const nm = m.nl[m.nl.length - 1];
       const n = signsOf(t.letter).filter(inXS).length; const nw = doc.getTextWidth(nm); F(doc, 'm', 13); doc.setTextColor(GREY); doc.text(String(n), tx + nw + 12, ty - 2);
       ty += 32; if (m.dl.length) { F(doc, 'r', 17); doc.setTextColor('#5A5A57'); doc.text(m.dl, tx, ty, { lineHeightFactor: 23 / 17 }); ty += m.dl.length * 23; }
       if (m.sl.length) { F(doc, 'm', 12); doc.setTextColor(GREY); doc.text(m.sl, tx, ty + 6, { lineHeightFactor: 1.5 }); }

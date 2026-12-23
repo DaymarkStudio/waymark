@@ -12,13 +12,13 @@ Plain HTML, JavaScript and CSS. No build step.
 - `base.css`, `ui.css` – styles.
 - `fonts/` – Suisse Int'l and Suisse Int'l Mono. **Licensed to Daymark. Keep this repository private.**
 - `localassets.js` – the same fonts and wordmark, embedded for the local preview.
-- `brand/` – Daymark wordmark and beacon.
+- `brand/` – Daymark wordmark, beacon and the browser-tab icons (`favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`).
 
 ## Hosting on Cloudflare
 
 - `_worker.js` – the server. It serves the app and a small API: projects in D1, plan PDFs and photos in Workers KV.
 - `cf-runtime.js` – connects the app to that API. The server adds it to the page; nothing else loads it.
-- `wrangler.jsonc` – tells Cloudflare how to run it. The database and file storage have no IDs on purpose: Cloudflare creates them on the first deploy.
+- `wrangler.jsonc` – tells Cloudflare how to run it, including the IDs of the live database and file storage. Don't change or remove them.
 - `.assetsignore` – files that are never served (the server code, the local preview, this README).
 
 Team members sign in with their name and the team password. Clients use `/review/` links; each project has its own key in the link, and a client can only answer that project's review, suggest signs and leave comments. Tabs check for changes every 3 seconds while in use, so the team and clients see each other's answers without reloading.
@@ -28,16 +28,20 @@ Everything here runs on Cloudflare's free plan with no card: Workers, D1 and Wor
 ### Set up (once)
 
 1. Workers & Pages › Create › Import a repository › DaymarkStudio/WAYMARK. Leave the build settings as they are and deploy. (The first time, GitHub asks to let Cloudflare see the repo. That needs an owner of the DaymarkStudio organisation.)
-2. In the new `waymark` Worker: Settings › Variables and Secrets › Add. Type: Secret. Name: `TEAM_PASSWORD`. Value: the team password. Deploy.
+2. In the new `waymark` Worker: Settings › Variables and Secrets › Add. Type: Secret. Name: `TEAM_PASSWORD`. Value: the team password. Deploy. For email alerts, see `Set up email alerts.md` in the WAYMARK folder.
 3. Open the site (Settings › Domains & Routes shows the address), sign in, and import project backups.
 
 ### Moving projects in
 
-In the Claude version, open a project’s menu and choose Back up project. On the Cloudflare site, click Import backup on All projects and pick that file.
+In the local preview, open a project’s ··· menu and choose Back up project. On the live site, click import a project backup on the Projects page and pick that file.
 
 ### Updating
 
-Commit changed files to `main`. Cloudflare deploys each commit in about a minute.
+Upload the changed files to GitHub (Add file › Upload files), keeping folders such as `brand` as folders. Cloudflare builds each commit in about a minute; check for the green Ready under Deployments.
+
+### Email alerts
+
+The `NOTIFY_WEBHOOK` secret holds the Google Apps Script link that emails the team when a client sends their review. If alerts stop, sign in and open `/api/alert-test` on the site: it sends a test and says what's wrong.
 
 ### Changing the team password
 

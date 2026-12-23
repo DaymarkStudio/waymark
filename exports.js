@@ -19,6 +19,8 @@ const FN = { r: () => XFONT.ok ? ['Suisse', 'normal'] : ['helvetica', 'normal'],
 const F = (doc, k, size) => { doc.setFont(...FN[k]()); if (size) doc.setFontSize(size * (doc.__fs || 1)); };
 const xDate = () => new Date().toLocaleDateString('en-NZ', { day: 'numeric', month: 'long', year: 'numeric' });
 const projLine = () => { const p = proj(); return (p.jobCode ? p.jobCode + '  ' : '') + (p.name || ''); };
+/* shortens text with … to a width, for one-line labels like the project name in headers and footers (Vic, Dec 23) */
+const fitW = (doc, t, w) => { t = String(t || ''); if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t.trimEnd() + '…'; };
 const scopeLine = () => !XS ? '' : [XS.t ? pluralName((typeOf(XS.t) || {}).name || XS.t) : '', XS.ph != null ? phName(XS.ph) : ''].filter(Boolean).join(', '); /* only name what was filtered */
 const STCOL = { Draft: null, Approved: '#202D85', Artworked: '#2E9E5B', Complete: '#231F20' };
 const opac = (doc, a) => { try { doc.setGState(new doc.GState({ opacity: a, 'stroke-opacity': a })); } catch (e) { } }; /* strokes too, so hatching and runs keep their opacity (Vic, Dec 21) */
@@ -52,29 +54,19 @@ const gx = i => GR.M + i * (GR.CW + GR.G);
 const gw = n => n * GR.CW + (n - 1) * GR.G;
 const ROW = { head: 44.5, foot: 1047, title: 150, sub: 216, rule: 250, label: 290, body: 320, end: 1000, band: 96 };
 const TS = { cover: 170, title: 64, head: 34, lead: 22, body: 15, label: 13 };
-/* k scales the 1920 px Daymark template to the page: 1 for 16:9 frames, 32/60 for A4 */
-function chrome(doc, title, skip = (i, n) => i === 1) {
-  const n = doc.getNumberOfPages(), W = GR.W, M = GR.M; const client = projLine().toUpperCase();
-  for (let i = 1; i <= n; i++) {
-    doc.setPage(i); opac(doc, 1); if (i === 1) { coverHead(doc, title); continue; } if (skip(i, n)) continue;
-    doc.setTextColor(XC.ink); F(doc, 'm', TS.label);
-    doc.text(client, M, ROW.head); doc.text(title.toUpperCase(), gx(8), ROW.head); doc.setFillColor(XC.ink); doc.lines([[13.36, 0], [5.32, 21], [-19, 0]], W - M - 13.68, 30, [1, 1], 'F', true);
-    doc.text(dmy(), gx(8), ROW.foot); doc.text(String(i).padStart(2, '0') + '/' + String(n).padStart(2, '0'), W - M, ROW.foot, { align: 'right' });
-  }
-}
 function coverHead(doc, title) { doc.setTextColor(XC.red); F(doc, 'm', TS.label); if (WM.png) doc.addImage(WM.png, 'PNG', 59, 29, 134, 24); doc.text(title.toUpperCase(), gx(8), ROW.head); doc.text(dmy(), GR.W - GR.M, ROW.head, { align: 'right' }); doc.setTextColor(XC.ink); }
-/* page title: black line, then an optional grey line under it; a code in brackets at the right */
-function pageTitle(doc, black, grey, code) {
-  F(doc, 'r', TS.title); doc.setTextColor(XC.ink); doc.text(black, GR.M - 3, ROW.title, { charSpace: -1 }); if (grey) { doc.setTextColor('#4C4C4C'); doc.text(grey, GR.M - 3, ROW.sub, { charSpace: -1 }); doc.setTextColor(XC.ink); }
-  if (code) doc.text('[' + code + ']', GR.W - GR.M, ROW.title, { align: 'right', charSpace: -1 });
-}
 function coverPage(doc, W, H, k, l2) {
-  const M = 60 * k, name = proj().name || 'Project'; let fs = 170 * k; F(doc, 'b', fs); const cs = -fs * .025;
-  const wmax = Math.max(doc.getTextWidth(name), doc.getTextWidth(l2)) * 1.0; if (wmax > W - 2 * M) { fs *= (W - 2 * M) / wmax; F(doc, 'b', fs); }
-  doc.setTextColor(XC.red); const y2 = H - 80 * k, y1 = y2 - fs * .988; doc.text(name, M + 4 * k, y1, { charSpace: cs }); doc.text(l2, M + 4 * k, y2, { charSpace: cs }); doc.setTextColor(XC.ink);
+  /* a long project name wraps onto up to three lines before the type gets smaller, and never runs off the page (Vic, Dec 23) */
+  const M = 60 * k, name = proj().name || 'Project', avail = W - 2 * M - 8 * k; let fs = 170 * k, lines = [name];
+  const wid = (t, f) => { F(doc, 'b', f); return doc.getTextWidth(t) * (1 - .025); };
+  const wrap = f => { const out = []; let cur = ''; for (const w of String(name).split(/\s+/)) { const t = cur ? cur + ' ' + w : w; if (cur && wid(t, f) > avail) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; };
+  for (let f = 170 * k; f >= 40 * k; f -= 6 * k) { const L = wrap(f); fs = f; lines = L; if (L.length <= 3 && L.every(t => wid(t, f) <= avail) && wid(l2, f) <= avail) break; }
+  F(doc, 'b', fs); const cs = -fs * .025;
+  doc.setTextColor(XC.red); const y2 = H - 80 * k; lines.forEach((t, i) => doc.text(t, M + 4 * k, y2 - fs * .988 * (lines.length - i), { charSpace: cs })); doc.text(l2, M + 4 * k, y2, { charSpace: cs }); doc.setTextColor(XC.ink);
   /* the project status note gets its own page straight after the cover (Vic, Dec 21) */
   const pj = proj(); if (pj.status && pj.statusOn !== false) { doc.addPage(); const x = M + 4 * k, w = W * .58;
-    const fz = H * .036; F(doc, 'r', fz); const ln = doc.splitTextToSize(pj.status, w).slice(0, 12), lh = fz * 1.22; const yb = H * .84; let y = yb - (ln.length - 1) * lh;
+    /* a long note gets smaller type rather than being cut off (Vic, Dec 23) */
+    const yb = H * .84, room = yb - H * .1; let fz = H * .036, ln; for (;;) { F(doc, 'r', fz); ln = doc.splitTextToSize(pj.status, w); if ((ln.length - 1) * fz * 1.22 <= room || fz <= H * .012) break; fz *= .92; } const lh = fz * 1.22; let y = yb - (ln.length - 1) * lh;
     doc.setTextColor(XC.ink); doc.text(ln, x, y, { lineHeightFactor: 1.22, charSpace: -fz * .012 });
     F(doc, 'm', 8.5 * k); doc.text(('Where we’re up to' + (pj.statusAt ? ' · ' + new Date(pj.statusAt).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' }) : '')).toUpperCase(), x, y - fz * 1.05 - 16 * k, { charSpace: .4 * k }); }
 }
@@ -84,19 +76,9 @@ function xpill(doc, x, cy, t, size) {
   const c = typeCol(t) || XC.ink; doc.setFillColor(c); doc.roundedRect(x, cy - h / 2, w, h, h / 2, h / 2, 'F');
   doc.setTextColor(lightCol(c) ? XC.ink : '#FFFFFF'); doc.text(L, x + w / 2, cy + size * .36, { align: 'center' }); doc.setTextColor(XC.ink); return w;
 }
-function typeHead(doc, t, x, y, size, sub) {
-  const w = xpill(doc, x, y - size * .34, t, size * .42); F(doc, 'r', size); const nm = pluralName(t.name); doc.text(nm, x + w + size * .38, y);
-  if (sub) { const nw = doc.getTextWidth(nm); F(doc, 'r', Math.max(9, size * .4)); doc.text(sub, x + w + size * .38 + nw + size * .5, y); }
-}
-const tStyle = (o = {}) => ({ theme: 'plain', styles: { font: FN.r()[0], fontStyle: FN.r()[1], fontSize: 8.5, textColor: XC.inkA, lineColor: XC.inkA, lineWidth: { bottom: .4 }, cellPadding: { top: 5.5, bottom: 5.5, left: 0, right: 10 }, valign: 'top', overflow: 'linebreak' }, headStyles: { font: FN.r()[0], fontStyle: FN.r()[1], fontSize: 7.5, lineWidth: { bottom: .9 } }, ...o });
-const monoCol = () => ({ font: FN.m()[0], fontStyle: 'bold' });
-const statusCell = col => ({ didParseCell: d => { if (d.column.index === col) d.cell.styles.cellPadding = { top: 5.5, bottom: 5.5, left: 11, right: 6 }; }, didDrawCell: d => { if (d.section !== 'body' || d.column.index !== col) return; const st = d.cell.raw && d.cell.raw.st; const c = STCOL[st]; const doc = d.doc; doc.setLineWidth(.7); doc.setDrawColor(c || XC.ink); const cy = d.cell.y + 5.5 + 3.4; if (c) { doc.setFillColor(c); doc.circle(d.cell.x + 3, cy, 2.6, 'FD'); } else doc.circle(d.cell.x + 3, cy, 2.6, 'S'); } });
 const stCell = s => ({ content: stLbl(s.st), st: s.st });
-const sectionLabel = (doc, txt, x, y, w) => { doc.setDrawColor(XC.ink); F(doc, 'b', 10); doc.text(txt, x, y); doc.setLineWidth(.8); doc.line(x, y + 6, x + w, y + 6); return y + 6; };
 const locStr = s => planName(s.plan) + ((zoneOf(s) || {}).name ? ' · ' + zoneOf(s).name : '');
 const arrWords = d => dirWords(d);
-const ovStr = s => Object.entries(s.ov || {}).map(([k, v]) => k + ': ' + v).join('\n');
-
 /* drawing: render part of a plan, then draw zones, shading and pins over it as vectors */
 const planExtent = pl => planBounds(pl);
 async function renderRegion(pl, region, pw, ph, fmt) {
@@ -108,65 +90,16 @@ async function renderRegion(pl, region, pw, ph, fmt) {
   let ink = null; try { const d = ctx.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y1 = 0, x1 = 0, y0 = c.height; for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) { const i = (y * c.width + x) * 4; if (d[i] < 200 || d[i + 1] < 200 || d[i + 2] < 200) { if (x < x0) x0 = x; if (y > y1) y1 = y; if (x > x1) x1 = x; if (y < y0) y0 = y; } } if (y1) ink = [x0, y1, x1, y0]; } catch (e) { }
   return { img: c.toDataURL(fmt === 'png' ? 'image/png' : 'image/jpeg', .92), s, ox, oy, pw, ph, ink };
 }
-function xshape(doc, shape, x, y, r, col) {
-  doc.setFillColor(col);
-  if (shape === 'square') doc.rect(x - r, y - r, 2 * r, 2 * r, 'F');
-  else if (shape === 'triangle') doc.triangle(x, y - r * 1.15, x + r * 1.1, y + r * .85, x - r * 1.1, y + r * .85, 'F');
-  else if (shape === 'diamond') { const d = r * 1.2; doc.lines([[d, d], [-d, d], [-d, -d]], x, y - d, [1, 1], 'F', true); }
-  else doc.circle(x, y, r, 'F');
-}
-function xpin(doc, s, X, Y, k, hi) {
-  const t = typeOf(s.t); const c = code(s); const col = hi ? XC.red : (signCol(s) || XC.ink);
-  if (hi) { doc.setDrawColor(XC.red); doc.setLineWidth(1.6 * k); doc.circle(X, Y, 11 * k, 'S'); }
-  doc.setDrawColor('#FFFFFF'); xshape(doc, t ? t.shape : 'circle', X, Y, 5.5 * k, col);
-  F(doc, 'm', 10.5 * k); const tw = doc.getTextWidth(c); const lx = X + 12 * k, h = 16 * k, w = tw + 10 * k;
-  doc.setLineWidth(.9 * k); doc.setDrawColor(hi ? XC.red : XC.ink); doc.setFillColor(hi ? XC.red : '#FFFFFF'); doc.rect(lx, Y - h / 2, w, h, 'FD');
-  doc.setTextColor(hi ? '#FFFFFF' : XC.ink); doc.text(c, lx + 5 * k, Y + 3.7 * k); doc.setTextColor(XC.ink); doc.setDrawColor(XC.ink);
-}
-/* box = [x,y,w,h] in doc units, q = render pixels per doc unit */
-async function drawPlan(doc, pl, region, box, o = {}) {
-  const k = o.k || 1, q = o.q || 2.5; const r = await renderRegion(pl, region, box[2] * q, box[3] * q, o.fmt);
-  doc.addImage(r.img, o.fmt === 'png' ? 'PNG' : 'JPEG', box[0], box[1], box[2], box[3], undefined, 'FAST');
-  const X = x => box[0] + (r.ox + x * r.s) / q, Y = y => box[1] + (r.oy + y * r.s) / q;
-  doc.saveGraphicsState(); doc.rect(box[0], box[1], box[2], box[3], null); doc.clip(); doc.discardPath();
-  const poly = (pts, style) => { const P = pts.map(p => [X(p[0]), Y(p[1])]); doc.lines(P.slice(1).map((p, i) => [p[0] - P[i][0], p[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], style, true); };
-  const ptsOf = m => m.pts || (m.rect ? [[m.rect[0], m.rect[1]], [m.rect[0] + m.rect[2], m.rect[1]], [m.rect[0] + m.rect[2], m.rect[1] + m.rect[3]], [m.rect[0], m.rect[1] + m.rect[3]]] : null);
-  for (const m of S.marks.values()) {
-    if (m.level !== pl.id || !xMarkOn(m)) continue; const pts = ptsOf(m); if (!pts) continue;
-    if (m.kind === 'area' || (m.kind === 'zone' && m.shade)) pdfFill(doc, pts.map(p => [X(p[0]), Y(p[1])]), markFill(m), (Q, st) => doc.lines(Q.slice(1).map((p, i) => [p[0] - Q[i][0], p[1] - Q[i][1]]), Q[0][0], Q[0][1], [1, 1], st, true));
-    if (m.kind === 'area' && m.line) { const Q = pts.map(p => [X(p[0]), Y(p[1])]); doc.setDrawColor(m.color || XC.ink); doc.setLineWidth(1.4 * k); if (m.dash) doc.setLineDashPattern([7 * k, 5 * k], 0); doc.lines(Q.slice(1).map((p, i) => [p[0] - Q[i][0], p[1] - Q[i][1]]), Q[0][0], Q[0][1], [1, 1], 'S', true); doc.setLineDashPattern([], 0); doc.setDrawColor(XC.ink); }
-    if (m.kind === 'line' && m.pts && m.pts.length > 1) { const Q = m.pts.map(p => [X(p[0]), Y(p[1])]); doc.setDrawColor(m.color || XC.ink); doc.setLineWidth(1.4 * k); if (m.dash) doc.setLineDashPattern([7 * k, 5 * k], 0); doc.lines(Q.slice(1).map((p, i) => [p[0] - Q[i][0], p[1] - Q[i][1]]), Q[0][0], Q[0][1], [1, 1], 'S', false); doc.setLineDashPattern([], 0); doc.setDrawColor(XC.ink); continue; }
-    if (m.kind === 'zone' && o.zones !== false) { doc.setDrawColor(m.color || XC.ink); doc.setLineWidth(.9 * k); poly(pts, 'S'); if (m.name) { const c = labelPt(pts); F(doc, 'm', 6.5 * k); doc.text(String(m.name).toUpperCase(), X(c[0]), Y(c[1]) + 2.2 * k, { align: 'center' }); } }
-  }
-  const sel = o.signs || liveSigns().filter(s => s.plan === pl.id && inXS(s));
-  /* runs and areas (Vic, Dec 21) */
-  const spPoly = (P, st) => doc.lines(P.slice(1).map((p, i) => [p[0] - P[i][0], p[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], st, st !== 'S');
-  for (const s of sel) if (s.span && s.span.pts && s.span.pts.length > 1) { const col = signCol(s) || typeCol(typeOf(s.t)) || XC.ink, P = s.span.pts.map(q => [X(q[0]), Y(q[1])]);
-    const A = (s.span.a ?? 100) / 100, pat = s.span.fill || 'solid';
-    if (s.span.k === 'area') { pdfFill(doc, P, { pat, col, a: Math.min(1, .14 * A * (pat === 'solid' ? 1 : 5)) }, (Q, st) => spPoly(Q, st)); doc.setDrawColor(col); doc.setLineWidth(1 * k); doc.setLineDashPattern([5 * k, 3 * k], 0); spPoly(P, 'S'); doc.lines([[P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]]], P[P.length - 1][0], P[P.length - 1][1], [1, 1], 'S', false); doc.setLineDashPattern([], 0); }
-    else { try { doc.saveGraphicsState(); doc.setGState(new doc.GState({ 'stroke-opacity': .55 * A })); } catch (e) { } doc.setDrawColor(col); doc.setLineWidth(4.5 * k); doc.setLineJoin && doc.setLineJoin('round'); spPoly(P, 'S'); try { doc.restoreGraphicsState(); } catch (e) { } }
-    doc.setDrawColor(XC.ink); }
-  for (const s of sel) if (s.id !== o.hi) { xpin(doc, s, X(s.x), Y(s.y), k, false); (s.more || []).forEach(q => xpin(doc, s, X(q[0]), Y(q[1]), k, false)); }
-  const h = o.hi && S.signs.get(o.hi); if (h) xpin(doc, h, X(h.x), Y(h.y), k, true);
-  doc.restoreGraphicsState(); doc.setDrawColor(XC.ink); doc.setTextColor(XC.ink);
-}
 /* icons and arrows as small images (pictograms come from the same set as the tool) */
 const XIMG = new Map();
 async function svgPng(svg, px) { if (XIMG.has(svg)) return XIMG.get(svg); const p = new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(im, 0, 0, px, px); res(c.toDataURL('image/png')); }; im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); XIMG.set(svg, p); return p; }
-const icoSvg = k => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="#231F20" color="#231F20">${ICONS[k][1]}</svg>`;
 const arrSvg = d => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96"><g transform="rotate(${DIRS[d]} 12 12)" fill="none" stroke="#231F20" stroke-width="2.6" stroke-linecap="square"><path d="M12 21V4M5 11l7-7 7 7"/></g></svg>`;
 
 /* ---------- Daymark 16:9 document pages (modelled on the Daymark signage pack) ---------- */
 let pxDoc = () => { const d = newDoc({ orientation: 'landscape', unit: 'px', format: [GR.W, GR.H], hotfixes: ['px_scaling'] }); d.__fs = .75; return d; };
 const newPage = doc => doc.addPage([GR.W, GR.H], 'landscape');
-const pt = px => px * .75; /* autotable sizes are points */
-const pxStyle = (o = {}) => ({ theme: 'plain', styles: { font: FN.r()[0], fontStyle: FN.r()[1], fontSize: pt(TS.body), textColor: XC.inkA, lineColor: XC.inkA, lineWidth: { bottom: 1 }, cellPadding: { top: 9, bottom: 9, left: 0, right: 16 }, valign: 'top', overflow: 'linebreak' }, headStyles: { font: FN.m()[0], fontStyle: 'bold', fontSize: pt(TS.label), lineWidth: { bottom: 2 } }, margin: { left: GR.M, right: GR.M, top: ROW.rule, bottom: GR.H - ROW.end }, ...o });
-const pxMono = () => ({ font: FN.m()[0], fontStyle: 'bold' });
+const pt = px => px * .75;const pxMono = () => ({ font: FN.m()[0], fontStyle: 'bold' });
 const pxStatus = col => ({ didParseCell: d => { if (d.column.index === col) d.cell.styles.cellPadding = { top: 9, bottom: 9, left: 20, right: 8 }; }, didDrawCell: d => { if (d.section !== 'body' || d.column.index !== col) return; const c = STCOL[d.cell.raw && d.cell.raw.st]; const doc = d.doc; doc.setLineWidth(1.4); doc.setDrawColor(c || XC.ink); const cy = d.cell.y + 9 + 7; if (c) { doc.setFillColor(c); doc.circle(d.cell.x + 6, cy, 5, 'FD'); } else doc.circle(d.cell.x + 6, cy, 5, 'S'); doc.setDrawColor(XC.ink); } });
-const capLabel = (doc, txt, x, y) => { F(doc, 'm', TS.label); doc.setTextColor(XC.ink); doc.text(String(txt).toUpperCase(), x, y); };
-/* the rule that opens the content area, and column rules in the gutters */
-const hrule = (doc, y = ROW.rule) => { doc.setDrawColor(XC.ink); doc.setLineWidth(2); doc.line(GR.M, y, GR.W - GR.M, y); };
-const vrule = (doc, col) => { doc.setDrawColor(XC.ink); doc.setLineWidth(1); const x = gx(col) - GR.G / 2; doc.line(x, ROW.rule, x, ROW.end); };
 /* red end page with a white wordmark */
 async function endPx(doc) {
   newPage(doc); doc.setFillColor(XC.red); doc.rect(0, 0, GR.W, GR.H, 'F');
@@ -202,7 +135,11 @@ async function artTile(doc, s, x, y, w, h) {
   const ds = dirsOf(s.dir); const as = Math.min(28, Math.max(12, th * .16));
   for (let i = 0; i < Math.min(3, ds.length); i++) { const im = await svgPng(arrSvg(ds[i]), 192); if (im) doc.addImage(im, 'PNG', x + pad + i * (as + 4), cy, as, as); }
   if (ds.length) cy += as + pad * .5;
-  const fs = Math.max(9, Math.min(28, th * .16, tw * .12)); F(doc, 'r', fs); doc.setTextColor(XC.ink); const lines = doc.splitTextToSize(s.nc ? '' : (s.copy || (s.gfx ? 'Graphics: ' + s.gfx : 'No copy yet')), tw - 2 * pad).slice(0, Math.max(1, Math.floor((y + th - pad - cy) / (fs * 1.15)))); doc.text(lines, x + pad, cy + fs * .85, { lineHeightFactor: 1.15 });
+  /* all the wording fits: the type gets smaller before anything is left out (Vic, Dec 23) */
+  const txt = s.nc ? '' : (s.copy || (s.gfx ? 'Graphics: ' + s.gfx : 'No copy yet')), room = y + th - pad - cy; let fs = Math.max(9, Math.min(28, th * .16, tw * .12)), lines;
+  for (;;) { F(doc, 'r', fs); lines = doc.splitTextToSize(txt, tw - 2 * pad); if (lines.length * fs * 1.15 <= room || fs <= 5) break; fs = Math.max(5, fs * .9); }
+  const maxL = Math.max(1, Math.floor(room / (fs * 1.15))); if (lines.length > maxL) { lines = lines.slice(0, maxL); lines[maxL - 1] = lines[maxL - 1].replace(/\s*\S{0,3}$/, '') + '…'; }
+  doc.setTextColor(XC.ink); doc.text(lines, x + pad, cy + fs * .85, { lineHeightFactor: 1.15 });
   return [tw, th];
 }
 
@@ -224,11 +161,11 @@ function dFoot(doc, title, skip) {
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); opac(doc, 1); if (i === 1) { coverHead(doc, title); continue; } if (skip && skip(i, n)) continue;
     doc.setTextColor(XC.ink); F(doc, 'm', 12);
-    doc.text(projLine().toUpperCase(), D.M, D.foot); doc.text(title.toUpperCase(), D.W * .675, D.foot); doc.text(dmy(), D.W * .84, D.foot); doc.text(String(i).padStart(2, '0') + '/' + String(n).padStart(2, '0'), D.W - D.M, D.foot, { align: 'right' });
+    { /* a long project name shortens so it never runs into the document name (Vic, Dec 23) */ let pl = projLine().toUpperCase(); const pw = D.W * .675 - D.M - 30; if (doc.getTextWidth(pl) > pw) { while (pl.length > 1 && doc.getTextWidth(pl + '…') > pw) pl = pl.slice(0, -1); pl = pl.trimEnd() + '…'; } doc.text(pl, D.M, D.foot); } doc.text(title.toUpperCase(), D.W * .675, D.foot); doc.text(dmy(), D.W * .84, D.foot); doc.text(String(i).padStart(2, '0') + '/' + String(n).padStart(2, '0'), D.W - D.M, D.foot, { align: 'right' });
   }
 }
 /* tables: mono caps head, sans rows, thin rules */
-const dTable = (o = {}) => ({ theme: 'plain', styles: { font: FN.r()[0], fontStyle: FN.r()[1], fontSize: pt(14), textColor: XC.inkA, lineColor: XC.inkA, lineWidth: { bottom: .75 }, cellPadding: { top: 8, bottom: 8, left: 0, right: 14 }, valign: 'top', overflow: 'linebreak' }, headStyles: { font: FN.m()[0], fontStyle: 'bold', fontSize: pt(12), lineWidth: { bottom: 1.5 } }, margin: { left: D.M, right: D.M, top: D.top, bottom: D.H - D.end }, ...o });
+const dTable = (o = {}) => ({ theme: 'plain', styles: { font: FN.r()[0], fontStyle: FN.r()[1], fontSize: pt(14), textColor: XC.inkA, lineColor: XC.inkA, lineWidth: { bottom: .75 }, cellPadding: { top: 8, bottom: 8, left: 0, right: 14 }, valign: 'top', overflow: 'linebreak' }, rowPageBreak: 'avoid', headStyles: { font: FN.m()[0], fontStyle: 'bold', fontSize: pt(12), lineWidth: { bottom: 1.5 } }, margin: { left: D.M, right: D.M, top: D.top, bottom: D.H - D.end }, ...o });
 function subRowsX(t, l, mk, n) {
   if (!hasSubs(t)) return l.map(mk); const out = [];
   for (const { a, g } of subGroups(t, l)) { if (!a) { g.forEach(s => out.push(mk(s))); continue; } out.push([{ content: (a ? altCode(t, a) + '  ' + a.name : 'Standard').toUpperCase() + '   ' + g.length, colSpan: n, _sub: 1, styles: { font: FN.m()[0], fontStyle: 'bold', fontSize: pt(11), textColor: XC.ink, lineColor: XC.ink, lineWidth: { top: 2.2, bottom: .75 }, cellPadding: { top: 14, bottom: 8, left: 0, right: 0 }, minCellHeight: 0 } }]); g.forEach(s => out.push(mk(s))); }
@@ -249,20 +186,6 @@ async function regionFor(pl, l) {
   /* barely smaller than the plan: just show the plan */
   return r[2] * r[3] > ext[2] * ext[3] * .8 ? ext : r;
 }
-/* a plan page: legend of the signs in the left column, the drawing to the right */
-async function locationsPage(doc, docTitle, t, pl, l) {
-  newPage(doc); dTitle(doc, pluralName(t.name), 'Locations, ' + pl.name, t.letter); dRule(doc, D.r1);
-  dLab(doc, l.length + (l.length === 1 ? ' sign' : ' signs') + ' on this plan', D.c1);
-  let y = D.body; const rowH = 46; const fit = Math.floor((D.end - y) / rowH);
-  for (const s of l.slice(0, fit)) {
-    F(doc, 'm', 12); doc.text(code(s), D.c1, y + 4); F(doc, 'r', 14); doc.text(doc.splitTextToSize(sTitle(s), 230)[0] || '', D.c1 + 90, y + 4);
-    F(doc, 'm', 12); doc.text(s.h || hBySW(s) ? hTxt(s, ' AFFL') : 'TBC', D.c1 + D.c1w, y + 4, { align: 'right' }); doc.setTextColor(GREY); F(doc, 'm', 11); doc.text(((zoneOf(s) || {}).name || '').toUpperCase() + ((s.qty || 1) > 1 ? '  ×' + s.qty : ''), D.c1 + 90, y + 22); doc.setTextColor(XC.ink);
-    dHr(doc, D.c1, D.c1 + D.c1w, y + 32); y += rowH;
-  }
-  if (l.length > fit) { F(doc, 'm', 12); doc.text('+ ' + (l.length - fit) + ' MORE, SEE THE SIGN SCHEDULE', D.c1, y + 4); }
-  try { await drawPlan(doc, pl, await regionFor(pl, l), [D.c2, D.top + 8, D.W - D.M - D.c2, D.end - D.top - 8], { signs: l, k: 1.7, q: 2 }); } catch (e) { console.error(e); }
-}
-
 /* the wording of a sign for the PDFs. Graphics-only signs lead with the graphics, then No copy required (Vic, Dec 13) */
 const pdfCopy = (s, empty) => (s.nc && s.gfx ? ['Graphics: ' + s.gfx, s.tr ? (s.trLang || 'Translation') + ': ' + s.tr : '', 'No copy required']
   : [s.nc ? 'No copy required' : (s.copy || (s.gfx ? '' : empty)), s.copyB ? 'Side B: ' + s.copyB : '', s.tr ? (s.trLang || 'Translation') + ': ' + s.tr : '', s.gfx ? 'Graphics: ' + s.gfx : '']).filter(Boolean).join('\n');
@@ -286,15 +209,6 @@ async function specTablePage(doc, t, grey) {
     didAddPage: () => dTitle(doc, pluralName(t.name), 'Full specification, continued', t.letter) });
   F(doc, 'm', 12); doc.setTextColor(GREY); doc.text('ALL DIMENSIONS IN MM. HEIGHTS ARE ABOVE FINISHED FLOOR LEVEL (AFFL).', D.M, D.end + 4); doc.setTextColor(XC.ink);
 }
-/* every sign of the type: where it goes, what it says, its arrows and height */
-async function typeSchedulePage(doc, t, grey, l) {
-  if (!l.length) return; newPage(doc); dTitle(doc, pluralName(t.name), 'Sign schedule', t.letter);
-  doc.autoTable({ ...dTable(), startY: D.top + 10, showHead: 'everyPage', head: [['CODE', 'NAME', 'SUBTYPE', 'LOCATION', 'COPY', 'ARROWS', 'HEIGHT AFFL', 'PHASE']],
-    body: subRowsX(t, l, s => [code(s), s.what || '', (altOf(s) || {}).name || stdName(t), [planName(s.plan), (zoneOf(s) || {}).name].filter(Boolean).join(', '), pdfCopy(s, 'TBC'), arrWords(s.dir) || '—', s.h || hBySW(s) ? hTxt(s) : 'TBC', phName(phOf(s))], 8),
-    columnStyles: { 0: { ...pxMono(), fontSize: pt(12), cellWidth: 110 }, 1: { cellWidth: 240 }, 2: { cellWidth: 200 }, 3: { cellWidth: 260 }, 4: { cellWidth: 520 }, 5: { cellWidth: 120 }, 6: { cellWidth: 150 } },
-    didAddPage: () => dTitle(doc, pluralName(t.name), 'Sign schedule, continued', t.letter) });
-}
-
 /* ---------- Specification Document ---------- */
 const SPEC = 'Specification Document';
 async function exportSpecPDF() {
@@ -363,98 +277,9 @@ async function exportSpecPDF() {
   saveFile(xFile('Specification Document', 'pdf'), doc.output('blob'));
 }
 
-/* ---------- Sign schedule ---------- */
-async function exportSchedulePDF() {
-  if (!needPdf()) return; await loadXFonts(); await loadBrand(); const doc = pxDoc();
-  const types = typesSorted().filter(t => signsOf(t.letter).some(inXS)); const n = types.reduce((a, t) => a + signsOf(t.letter).filter(inXS).length, 0);
-  coverPage(doc, GR.W, GR.H, 1, 'Wayfinding');
-  const page = () => { newPage(doc); dTitle(doc, scopeLine(), 'Sign schedule'); return D.top + 20; };
-  let y = page();
-  const u = (D.W - 2 * D.M) / 12;
-  for (const t of types) {
-    const l = signsOf(t.letter).filter(inXS).sort(byCode); if (y > D.end - 160) y = page();
-    F(doc, 'm', 12); doc.text('[' + t.letter + ']  ' + pluralName(t.name).toUpperCase() + '  ·  ' + l.length + (l.length === 1 ? ' SIGN' : ' SIGNS'), D.M, y + 14);
-    if (t.artLink) { doc.setTextColor(XC.red); doc.textWithLink('ARTWORK', D.W - D.M, y + 14, { url: safeUrl(t.artLink), align: 'right' }); doc.setTextColor(XC.ink); }
-    doc.autoTable({ ...dTable(), ...pxStatus(8), startY: y + 28, head: [['CODE', 'NAME', 'SUBTYPE', 'COPY', 'LOCATION', 'HEIGHT AFFL', 'ARROWS', 'PHASE', 'STATUS']], body: subRowsX(t, l, s => [code(s), s.what || '', (altOf(s) || {}).name || stdName(typeOf(s.t)), pdfCopy(s, ''), locStr(s), s.h || hBySW(s) ? hTxt(s) : 'TBC', arrWords(s.dir), phName(phOf(s)), stCell(s)], 9),
-      columnStyles: { 0: { ...pxMono(), fontSize: pt(12), cellWidth: .8 * u }, 1: { cellWidth: 1.5 * u }, 2: { cellWidth: 1.2 * u }, 3: { cellWidth: 2.6 * u }, 4: { cellWidth: 1.5 * u }, 5: { cellWidth: .9 * u }, 6: { cellWidth: u }, 7: { cellWidth: u } } });
-    y = doc.lastAutoTable.finalY + 60;
-  }
-  if (!types.length) { F(doc, 'r', 18); doc.text('No typed signs yet.', D.M, D.body); }
-  await endPx(doc);
-  dFoot(doc, 'Sign schedule', (i, n2) => i === n2);
-  saveFile(xFile('Sign Schedule', 'pdf'), doc.output('blob'));
-}
-
 /* ---------- Location Plans: 16:9 pages laid out like the Plan stage (legend left, drawing right) ---------- */
 const FR = { W: GR.W, H: GR.H, M: GR.M, K: 1 };
-function frameTargets() { const out = []; for (const pl of plansSorted()) { const on = liveSigns().filter(s => s.plan === pl.id && s.t && inXS(s)); if (!on.length) continue; out.push({ pl, zone: null }); for (const z of zonesOn(pl.id)) if (on.some(s => inZone(s.x, s.y, z))) out.push({ pl, zone: z }); } return out; }
-function legendModel(signs) { const g = []; for (const t of typesSorted()) { let l = signs.filter(s => s.t === t.letter).sort(byCode); if (hasSubs(t)) l = subGroups(t, l).flatMap(o => o.g); if (l.length) g.push({ t, l }); } return g; }
-/* lays the legend out; draws through the given pen so the PDF and the SVG match */
-function legendLayout(groups, x, y, w, bottom) {
-  const ops = []; const nRows = groups.reduce((a, g) => a + g.l.length, 0); const fixed = groups.length * 92;
-  let cols = 1, rh = Math.min(46, (bottom - y - fixed) / Math.max(1, nRows)); if (rh < 30) { cols = 2; rh = Math.min(40, (bottom - y - fixed / 1.6) / Math.max(1, Math.ceil(nRows / 2))); } rh = Math.max(24, rh);
-  const cw = cols === 2 ? (w - GR.G) / 2 : w; let cx = x, cy = y;
-  for (const { t, l } of groups) {
-    if (cy + 92 + rh > bottom && cols === 2 && cx === x) { cx = x + cw + GR.G; cy = y; }
-    ops.push({ k: 'head', t, n: l.length, x: cx, y: cy + 30, w: cw }); cy += 54;
-    for (const s of l) { if (cy + rh > bottom && cols === 2 && cx === x) { cx = x + cw + GR.G; cy = y; } ops.push({ k: 'row', s, x: cx, y: cy, w: cw, h: rh }); cy += rh; }
-    cy += 26;
-  }
-  return { ops, cols, lw: w };
-}
-async function frameModel({ pl, zone }) {
-  const signs = liveSigns().filter(s => s.plan === pl.id && s.t && inXS(s) && (!zone || inZone(s.x, s.y, zone)));
-  const groups = legendModel(signs); const top = D.body, bottom = D.end;
-  /* legend in columns 0-2 (or 0-5 when it needs two columns), the drawing in the rest, from the header band to the end row */
-  let lay = legendLayout(groups, D.M, top, D.c1w, bottom); let bx = D.c2; if (lay.cols === 2) { lay = legendLayout(groups, D.M, top, 860, bottom); bx = 970; }
-  const box = [bx, D.top, D.W - D.M - bx, D.end - D.top];
-  let region; if (zone) { const zb = zoneBox(zone); region = [zb[0] - zb[2] * .06, zb[1] - zb[3] * .06, zb[2] * 1.12, zb[3] * 1.12]; } else region = await planExtent(pl);
-  const q = 1.5; const r = await renderRegion(pl, region, box[2] * q, box[3] * q, 'png');
-  const X = x => box[0] + (r.ox + x * r.s) / q, Y = y => box[1] + (r.oy + y * r.s) / q;
-  const ptsOf = m => m.pts || (m.rect ? [[m.rect[0], m.rect[1]], [m.rect[0] + m.rect[2], m.rect[1]], [m.rect[0] + m.rect[2], m.rect[1] + m.rect[3]], [m.rect[0], m.rect[1] + m.rect[3]]] : null);
-  const shapes = []; for (const m of S.marks.values()) { if (m.level !== pl.id || !xMarkOn(m)) continue; const p = ptsOf(m); if (!p) continue; const P = p.map(a => [X(a[0]), Y(a[1])]); if (m.kind === 'area' || (m.kind === 'zone' && m.shade)) shapes.push({ k: 'fill', P, f: markFill(m), id: m.id }); if (m.kind === 'area' && m.line) shapes.push({ k: 'line', P: [...P, P[0]], col: m.color || XC.ink, dash: !!m.dash }); if (m.kind === 'zone') { const c = labelPt(p); shapes.push({ k: 'zone', P, col: m.color || XC.ink, name: m.name || '', lx: X(c[0]), ly: Y(c[1]) + 5 }); } if (m.kind === 'line' && p.length > 1) shapes.push({ k: 'line', P, col: m.color || XC.ink, dash: !!m.dash }); }
-  for (const s of signs) if (s.span && s.span.pts && s.span.pts.length > 1) { const col = signCol(s) || typeCol(typeOf(s.t)) || XC.ink, P = s.span.pts.map(a => [X(a[0]), Y(a[1])]); const A = (s.span.a ?? 100) / 100, pat = s.span.fill || 'solid'; if (s.span.k === 'area') { shapes.push({ k: 'fill', P, f: { pat, col, a: Math.min(1, .14 * A * (pat === 'solid' ? 1 : 5)) } }); shapes.push({ k: 'line', P: [...P, P[0]], col, dash: true }); } else shapes.push({ k: 'line', P, col, dash: false }); }
-  const title = zone ? zone.name : pl.name, sub = zone ? pl.name : (lastRev(pl) ? revName(lastRev(pl), pl.revs.length - 1) : ''); const est = Math.max(title.length, sub.length) * TS.title * .52; const ts = Math.max(36, Math.min(TS.title, TS.title * (box[0] - GR.G - gx(0)) / Math.max(1, est)));
-  return { ts, title: zone ? zone.name : (proj().name || 'Project'), sub: zone ? 'Signage locations by zone' : 'Signage location overview', fine: ('Floor plan: ' + pl.name + (lastRev(pl) ? ', ' + revName(lastRev(pl), pl.revs.length - 1) : '')).toUpperCase(), n: signs.length, img: r.img, box, lay, shapes, pins: signs.flatMap(s => [{ s, X: X(s.x), Y: Y(s.y) }, ...(s.more || []).map(q => ({ s, X: X(q[0]), Y: Y(q[1]) }))]), ver: lastRev(pl) ? revName(lastRev(pl), pl.revs.length - 1) : '' };
-}
-function framePDF(doc, f) {
-  const M = FR.M, K = FR.K;
-  dTitle(doc, f.sub, f.title); dLab(doc, f.n + (f.n === 1 ? ' sign' : ' signs'), D.M);
-  doc.addImage(f.img, 'PNG', f.box[0], f.box[1], f.box[2], f.box[3], undefined, 'FAST');
-  doc.saveGraphicsState(); doc.rect(f.box[0], f.box[1], f.box[2], f.box[3], null); doc.clip(); doc.discardPath();
-  const poly = (P, st) => doc.lines(P.slice(1).map((p, i) => [p[0] - P[i][0], p[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], st, true);
-  for (const sh of f.shapes) { if (sh.k === 'fill') pdfFill(doc, sh.P, sh.f, poly); else if (sh.k === 'line') { doc.setDrawColor(sh.col); doc.setLineWidth(2.5); if (sh.dash) doc.setLineDashPattern([12, 8], 0); doc.lines(sh.P.slice(1).map((p, i) => [p[0] - sh.P[i][0], p[1] - sh.P[i][1]]), sh.P[0][0], sh.P[0][1], [1, 1], 'S', false); doc.setLineDashPattern([], 0); doc.setDrawColor(XC.ink); } else { doc.setDrawColor(sh.col || XC.ink); doc.setDrawColor(XC.ink); doc.setLineWidth(2); poly(sh.P, 'S'); if (sh.name) { F(doc, 'm', 13); doc.text(sh.name.toUpperCase(), sh.lx, sh.ly, { align: 'center' }); } } }
-  for (const p of f.pins) xpin(doc, p.s, p.X, p.Y, 2, false);
-  doc.restoreGraphicsState();
-  for (const o of f.lay.ops) {
-    if (o.k === 'head') { F(doc, 'b', 24); doc.text(pluralName(o.t.name), o.x, o.y); const nw = doc.getTextWidth(pluralName(o.t.name)); F(doc, 'm', 15); doc.text(String(o.n), o.x + nw + 12, o.y - 12); F(doc, 'm', 15); const L = o.t.letter; const tw = doc.getTextWidth(L); const pw = Math.max(48, tw + 28); xpill(doc, o.x + o.w - pw, o.y - 10, o.t, 15); doc.setLineWidth(2); doc.setDrawColor(XC.ink); doc.line(o.x, o.y + 18, o.x + o.w, o.y + 18); }
-    else { const s = o.s, mid = o.y + o.h / 2; F(doc, 'm', Math.min(18, o.h * .42)); doc.text(code(s), o.x + 6, mid + 6); F(doc, 'r', Math.min(21, o.h * .5)); const cp = doc.splitTextToSize(sTitle(s), o.w - 170)[0] || ''; doc.text(cp, o.x + 110, mid + 7); dirsOf(s.dir).slice(0, 3).forEach((d, i) => { const ax = o.x + o.w - 22 - i * 26, a = DIRS[d] * Math.PI / 180, L = 9; const ex = ax + Math.sin(a) * L, ey = mid - Math.cos(a) * L, sx = ax - Math.sin(a) * L, sy = mid + Math.cos(a) * L; doc.setLineWidth(2.6); doc.line(sx, sy, ex, ey); const hx = Math.cos(a) * 6, hy = Math.sin(a) * 6, bx = ex - Math.sin(a) * 6, by = ey + Math.cos(a) * 6; doc.line(bx - hx, by - hy, ex, ey); doc.line(bx + hx, by + hy, ex, ey); }); doc.setLineWidth(1); doc.line(o.x, o.y + o.h, o.x + o.w, o.y + o.h); }
-  }
-}
 const svgMono = 'font-family="Suisse Int&apos;l Mono" font-weight="700"';
-const svgHead = (title, cover) => cover ? `${WM.svg.replace(/^<svg[^>]*>|<\/svg>$/g, '')}<text x="${gx(8)}" y="${ROW.head}" font-size="13" ${svgMono} fill="${XC.red}">${esc(title.toUpperCase())}</text><text x="${FR.W - 60}" y="44.5" font-size="13" text-anchor="end" ${svgMono} fill="${XC.red}">${dmy()}</text>` : `<text x="${D.M}" y="${D.foot}" font-size="12" ${svgMono} fill="${XC.ink}">${esc(projLine().toUpperCase())}</text><text x="${D.W * .675}" y="${D.foot}" font-size="12" ${svgMono} fill="${XC.ink}">${esc(title.toUpperCase())}</text><text x="${D.W * .84}" y="${D.foot}" font-size="12" ${svgMono} fill="${XC.ink}">${dmy()}</text>`;
-function coverSVG() { const name = esc(proj().name || 'Project'); return `<svg xmlns="http://www.w3.org/2000/svg" width="${FR.W}" height="${FR.H}" viewBox="0 0 ${FR.W} ${FR.H}" font-family="Suisse Int&apos;l"><rect width="100%" height="100%" fill="#fff"/>${svgHead('Location Plans', true)}<text x="64" y="832" font-size="170" font-weight="600" letter-spacing="-4" fill="${XC.red}" textLength="" >${name}</text><text x="64" y="1000" font-size="170" font-weight="600" letter-spacing="-4" fill="${XC.red}">Wayfinding</text></svg>`.replace(' textLength="" ', ''); }
-function frameSVG(f) {
-  const M = FR.M, mono = `font-family="Suisse Int&apos;l Mono" font-weight="700"`, p = proj();
-  let g = `<svg xmlns="http://www.w3.org/2000/svg" width="${FR.W}" height="${FR.H}" viewBox="0 0 ${FR.W} ${FR.H}" font-family="Suisse Int&apos;l" fill="${XC.ink}"><rect width="100%" height="100%" fill="#fff"/>`;
-  g += svgHead('Location Plans');
-  g += `${f.sub ? `<text x="${D.M - 2}" y="${D.t1}" font-size="${D.ts}" font-weight="600" fill="${GREY}">${esc(f.sub)}</text>` : ''}<text x="${D.M - 2}" y="${f.sub ? D.t2 : D.t1}" font-size="${D.ts}" font-weight="600">${esc(f.title)}</text><text x="${D.M}" y="${D.lab}" font-size="12" ${mono}>${f.n} ${f.n === 1 ? 'SIGN' : 'SIGNS'}</text>`;
-  g += `<defs><clipPath id="cb"><rect x="${f.box[0]}" y="${f.box[1]}" width="${f.box[2]}" height="${f.box[3]}"/></clipPath></defs><g clip-path="url(#cb)"><image href="${f.img}" x="${f.box[0]}" y="${f.box[1]}" width="${f.box[2]}" height="${f.box[3]}" opacity=".75"/>`;
-  const P = pts => pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-  for (const sh of f.shapes) g += sh.k === 'fill' ? (sh.f.pat === 'none' ? '' : sh.f.pat === 'solid' ? `<polygon points="${P(sh.P)}" fill="${sh.f.col}" fill-opacity="${sh.f.a.toFixed(3)}"/>` : `<defs>${patDef('xf-' + sh.id, sh.f.pat, sh.f.col, sh.f.a.toFixed(3))}</defs><polygon points="${P(sh.P)}" fill="url(#xf-${sh.id})"/>`) : sh.k === 'line' ? `<polyline points="${P(sh.P)}" fill="none" stroke="${sh.col}" stroke-width="2.5"${sh.dash ? ' stroke-dasharray="12 8"' : ''}/>` : `<polygon points="${P(sh.P)}" fill="none" stroke="${sh.col || XC.ink}" stroke-width="2"/>${sh.name ? `<text x="${sh.lx}" y="${sh.ly}" font-size="13" text-anchor="middle" ${mono}>${esc(sh.name.toUpperCase())}</text>` : ''}`;
-  /* same markers as the PDF: dot, stem and a code pill that finds a clear spot (Dec 13) */
-  { const fake = { setFont() { }, setFontSize() { }, getTextWidth: t => t.length * 7.3 }; const P = f.pins.map(p => ({ ...p, text: code(p.s), label: true })); lpPlace(fake, P, f.box);
-    for (const p of P) { const r = p.lab.r; const cx = Math.max(r[0] + 4, Math.min(p.X, r[0] + r[2] - 4)), cy = Math.max(r[1], Math.min(p.Y, r[1] + r[3])); g += `<line x1="${p.X.toFixed(1)}" y1="${p.Y.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${XC.ink}" stroke-width="1"/>`; }
-    for (const p of P) g += `<circle cx="${p.X.toFixed(1)}" cy="${p.Y.toFixed(1)}" r="2.6" fill="${XC.ink}"/>`;
-    for (const p of P) { const r = p.lab.r, tc = signCol(p.s), fill = tc || XC.ink, txt = tc && lightCol(tc) ? XC.ink : '#FFFFFF'; g += `<rect x="${r[0].toFixed(1)}" y="${r[1].toFixed(1)}" width="${r[2].toFixed(1)}" height="${r[3]}" rx="${r[3] / 2}" fill="${fill}" stroke="${XC.ink}" stroke-width="1"/><text x="${(r[0] + r[2] / 2).toFixed(1)}" y="${(r[1] + r[3] / 2 + 4.2).toFixed(1)}" font-size="12" text-anchor="middle" ${mono} fill="${txt}">${esc(p.text)}</text>`; } }
-  g += '</g>';
-  if (f.fine) g += `<text x="${f.box[0]}" y="${D.end + 20}" font-size="10" ${mono} fill="#808080">${esc(f.fine)}</text>`;
-  for (const o of f.lay.ops) {
-    if (o.k === 'head') { const c = typeCol(o.t) || XC.ink, L = o.t.letter, pw = Math.max(48, L.length * 12.6 + 28); g += `<text x="${o.x}" y="${o.y}" font-size="24" font-weight="600" letter-spacing="-.3">${esc(pluralName(o.t.name))}<tspan dx="12" dy="-12" font-size="15" font-family="Suisse Int&apos;l Mono" font-weight="700" letter-spacing="0">${o.n}</tspan></text><rect x="${o.x + o.w - pw}" y="${o.y - 10 - 13.5}" width="${pw}" height="27" rx="13.5" fill="${c}"/><text x="${o.x + o.w - pw / 2}" y="${o.y - 10 + 5.4}" font-size="15" text-anchor="middle" ${mono} fill="${lightCol(c) ? XC.ink : '#fff'}">${esc(L)}</text><line x1="${o.x}" y1="${o.y + 18}" x2="${o.x + o.w}" y2="${o.y + 18}" stroke="${XC.ink}" stroke-width="2"/>`; }
-    else { const s = o.s, mid = o.y + o.h / 2, fs = Math.min(21, o.h * .5); g += `<text x="${o.x + 6}" y="${mid + 6}" font-size="${Math.min(18, o.h * .42)}" ${mono}>${esc(code(s))}</text><text x="${o.x + 110}" y="${mid + 7}" font-size="${fs}">${esc(String(sTitle(s)).slice(0, Math.floor((o.w - 170) / (fs * .5))))}</text>${dirsOf(s.dir).slice(0, 3).map((d, i) => `<g transform="translate(${o.x + o.w - 34 - i * 26},${mid - 12}) rotate(${DIRS[d]} 12 12)" fill="none" stroke="${XC.ink}" stroke-width="2.6" stroke-linecap="square"><path d="M12 21V4M5 11l7-7 7 7"/></g>`).join('')}<line x1="${o.x}" y1="${o.y + o.h}" x2="${o.x + o.w}" y2="${o.y + o.h}" stroke="${XC.ink}"/>`; }
-  }
-  return g + '</svg>';
-}
 /* ---------- Location Plans (Dec 13 rebuild) ----------
    Straight up: the floor plan marked up, and a legend of every sign with its name and copy. Then, if asked, the plan again
    by zone (zoomed in) or by sign type. Markers are small and fixed in size on the page; labels find a clear spot around
@@ -466,7 +291,7 @@ function lpArrow(doc, cx, cy, d, L = 6) { const a = DIRS[d] * Math.PI / 180, ex 
 function lpPlace(doc, pins, box) {
   /* pins are styled like the live plan: a small dot, a stem, and the code in a pill above. The pill sits straight above
      its dot; when that spot is taken it rises on a longer stem, then tries below, then off to the sides */
-  const K = LP.kNow || LP.k || 1; F(doc, 'm', LP.fs * K); const rects = pins.map(p => [p.X - 4 * K, p.Y - 4 * K, 8 * K, 8 * K]);
+  const K = LP.kNow || LP.k || 1; F(doc, 'm', LP.fs * K); const rects = [...pins.map(p => [p.X - 4 * K, p.Y - 4 * K, 8 * K, 8 * K]), ...(LP.avoid || [])]; /* zone names and notes count as taken, so codes sit clear of them (Vic, Dec 23) */
   const hit = (r, list) => list.some(q => r[0] < q[0] + q[2] && r[0] + r[2] > q[0] && r[1] < q[1] + q[3] && r[1] + r[3] > q[1]);
   const inside = r => r[0] >= box[0] + 2 && r[1] >= box[1] + 2 && r[0] + r[2] <= box[0] + box[2] - 2 && r[1] + r[3] <= box[1] + box[3] - 2;
   /* straight up first, then any angle round the dot, moving out a step at a time. The stem follows the angle */
@@ -487,7 +312,7 @@ async function lpDrawPlan(doc, pl, region, box, pins, o = {}) {
   /* the drawing is knocked back to 75% so the markers read first (Vic, Dec 13) */
   /* push the drawing to the top right of its space, so it lines up with the page number below and the legend's top (Vic, Dec 13) */
   const sx = r.ink ? (box[2] * q - 6 - r.ink[2]) / q : 0, sy = r.ink ? (4 - r.ink[3]) / q : 0;
-  doc.saveGraphicsState(); doc.rect(box[0], box[1], box[2], box[3], null); doc.clip(); doc.discardPath();
+  doc.saveGraphicsState(); doc.rect(box[0], box[1], box[2], box[3], null); doc.clip(); doc.discardPath(); LP.avoid = [];
   opac(doc, .75); doc.addImage(r.img, 'PNG', box[0] + sx, box[1] + sy, box[2], box[3], undefined, 'FAST'); opac(doc, 1);
   const X = x => box[0] + sx + (r.ox + x * r.s) / q, Y = y => box[1] + sy + (r.oy + y * r.s) / q;
   const poly = (P, st) => doc.lines(P.slice(1).map((p, i) => [p[0] - P[i][0], p[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], st, true);
@@ -497,7 +322,7 @@ async function lpDrawPlan(doc, pl, region, box, pins, o = {}) {
     if (m.kind === 'area' || (m.kind === 'zone' && m.shade)) pdfFill(doc, P, markFill(m), poly);
     if (m.kind === 'area' && m.line) { doc.setDrawColor(m.color || XC.ink); doc.setLineWidth(1.6); if (m.dash) doc.setLineDashPattern([8, 6], 0); poly(P, 'S'); doc.setLineDashPattern([], 0); doc.setDrawColor(XC.ink); }
     if (m.kind === 'line' && pts.length > 1) { doc.setDrawColor(m.color || XC.ink); doc.setLineWidth(1.6); if (m.dash) doc.setLineDashPattern([8, 6], 0); doc.lines(P.slice(1).map((p, i) => [p[0] - P[i][0], p[1] - P[i][1]]), P[0][0], P[0][1], [1, 1], 'S', false); doc.setLineDashPattern([], 0); }
-    if (m.kind === 'zone') { const on = o.zone && o.zone.id === m.id; if (on && typeof opac === 'function') { opac(doc, .05); doc.setFillColor(XC.ink); poly(P, 'F'); opac(doc, 1); } doc.setDrawColor(on ? XC.ink : '#9A9A96'); doc.setLineWidth(on ? 2 : 1); doc.setLineDashPattern(on ? [] : [5, 4], 0); poly(P, 'S'); doc.setLineDashPattern([], 0); if (m.name && !o.zone) { const c = labelPt(pts); F(doc, 'm', 11); doc.setTextColor('#808080'); doc.text(String(m.name).toUpperCase(), X(c[0]), Y(c[1]), { align: 'center' }); doc.setTextColor(XC.ink); } }
+    if (m.kind === 'zone') { const on = o.zone && o.zone.id === m.id; if (on && typeof opac === 'function') { opac(doc, .05); doc.setFillColor(XC.ink); poly(P, 'F'); opac(doc, 1); } doc.setDrawColor(on ? XC.ink : '#9A9A96'); doc.setLineWidth(on ? 2 : 1); doc.setLineDashPattern(on ? [] : [5, 4], 0); poly(P, 'S'); doc.setLineDashPattern([], 0); if (m.name && !o.zone) { /* long zone names wrap inside the zone (Vic, Dec 23) */ const c = labelPt(pts); F(doc, 'm', 11); doc.setTextColor('#808080'); const xs = P.map(a => a[0]), zw = Math.max(60, (Math.max(...xs) - Math.min(...xs)) * .85); const zl = doc.splitTextToSize(String(m.name).toUpperCase(), zw).slice(0, 4); const cx = X(c[0]), cy = Y(c[1]); doc.text(zl, cx, cy, { align: 'center', lineHeightFactor: 1.3 }); const lw = Math.max(...zl.map(t => doc.getTextWidth(t))); LP.avoid.push([cx - lw / 2 - 2, cy - 11, lw + 4, zl.length * 14.3 + 2]); doc.setTextColor(XC.ink); } }
   }
   /* runs and areas a sign covers (Vic, Dec 21) */
   for (const s of new Set(pins.map(p => p.s))) if (s.span && s.span.pts && s.span.pts.length > 1) { const col = signCol(s) || typeCol(typeOf(s.t)) || XC.ink, Q = s.span.pts.map(a => [X(a[0]), Y(a[1])]); const on = pins.some(p => p.s === s && p.label);
@@ -512,8 +337,10 @@ async function lpDrawPlan(doc, pl, region, box, pins, o = {}) {
     const ap = (typeof spanAt === 'function' && spanAt(m)) || m.pt; const x = X(ap[0]), y = Y(ap[1]); F(doc, 'r', 11 * kk);
     const lines = doc.splitTextToSize(String(m.text || 'Note'), (m.nw ? m.nw * .9 : 190) * kk); const lh = 14 * kk, pad = 6 * kk, off = m.nanc === 'c' ? 0 : 8 * kk;
     const w = Math.max(...lines.map(l => doc.getTextWidth(l))) + pad * 2, h = lines.length * lh + pad * 1.2; const an = m.nanc || 'tr', Lf = an[1] === 'l', Bt = an[0] === 'b', Cc = an === 'c';
-    const bx = Cc ? x - w / 2 : Lf ? x - off - w : x + off, by = Cc ? y - h / 2 : Bt ? y + off : y - off - h;
-    if (!Cc) { doc.setDrawColor(nc); doc.setLineWidth(.8); doc.line(x, y, Lf ? bx + w : bx, Bt ? by : by + h); doc.setFillColor(nc); doc.circle(x, y, 1.6 * kk, 'F'); }
+    let bx = Cc ? x - w / 2 : Lf ? x - off - w : x + off, by = Cc ? y - h / 2 : Bt ? y + off : y - off - h;
+    /* a note near the edge moves back inside the plan instead of being cut off; its leader still points at its spot (Vic, Dec 23) */
+    const e = 4, ib = r.ink ? [Math.max(box[0], box[0] + sx + r.ink[0] / q), Math.max(box[1], box[1] + sy + r.ink[3] / q), Math.min(box[0] + box[2], box[0] + sx + r.ink[2] / q), Math.min(box[1] + box[3], box[1] + sy + r.ink[1] / q)] : [box[0], box[1], box[0] + box[2], box[1] + box[3]]; bx = Math.max(ib[0] + e, Math.min(bx, ib[2] - w - e)); by = Math.max(ib[1] + e, Math.min(by, ib[3] - h - e)); LP.avoid.push([bx, by, w, h]);
+    if (!Cc) { const lx = Math.max(bx, Math.min(x, bx + w)), ly = Math.max(by, Math.min(y, by + h)); doc.setDrawColor(nc); doc.setLineWidth(.8); if (Math.hypot(lx - x, ly - y) > 1) doc.line(x, y, lx, ly); doc.setFillColor(nc); doc.circle(x, y, 1.6 * kk, 'F'); }
     if (bx0 === 'fill') { doc.setFillColor(nc); if (typeof opac === 'function') opac(doc, (m.alpha ?? 100) / 100); doc.rect(bx, by, w, h, 'F'); if (typeof opac === 'function') opac(doc, 1); }
     else if (bx0 === 'line') { doc.setFillColor('#FFFFFF'); doc.setDrawColor(nc); doc.setLineWidth(.8); doc.rect(bx, by, w, h, 'FD'); }
     doc.setTextColor(bx0 === 'fill' && (m.alpha ?? 100) > 45 ? (typeof lightCol === 'function' && lightCol(nc) ? XC.ink : '#FFFFFF') : nc); doc.text(lines, bx + pad, by + pad * .6 + 11 * kk * .85, { lineHeightFactor: lh / (11 * kk) }); doc.setTextColor(XC.ink); doc.setDrawColor(XC.ink); }
@@ -571,7 +398,7 @@ const lpGroups = l => { const g = []; for (const t of typesSorted()) { let x = l
 /* section title page, like the Daymark deck dividers: dark page, small header, big two-tone title bottom left (Vic, Dec 13) */
 function lpDivider(doc, a, b, docTitle, c) {
   newPage(doc); const n = doc.getNumberOfPages(); doc.setFillColor(XC.ink); doc.rect(0, 0, GR.W, GR.H, 'F');
-  F(doc, 'm', 12); doc.setTextColor('#FFFFFF'); doc.text((proj().name || 'Project').toUpperCase(), D.M, 62); doc.text(docTitle.toUpperCase(), D.W * .675, 62);
+  F(doc, 'm', 12); doc.setTextColor('#FFFFFF'); doc.text(fitW(doc, (proj().name || 'Project').toUpperCase(), D.W * .675 - D.M - 30), D.M, 62); doc.text(docTitle.toUpperCase(), D.W * .675, 62);
   doc.setFillColor('#FFFFFF'); const mx = D.W - D.M - 22, my = 46; doc.lines([[12, 0], [6, 24], [-24, 0]], mx + 6, my, [1, 1], 'F', true);
   if (c) { F(doc, 'r', 24); doc.setTextColor('#B5B5B0'); doc.text(c, D.M, D.H - D.M - 34 - 138 - 150); } F(doc, 'b', 150); doc.setTextColor('#FFFFFF'); doc.text(a, D.M - 2, D.H - D.M - 34 - 138); doc.setTextColor('#8A8A86'); doc.text(b, D.M - 2, D.H - D.M - 34); doc.setTextColor(XC.ink);
   (doc.__div = doc.__div || new Set()).add(n);
@@ -601,47 +428,4 @@ async function chooseLocBreakdown() {
     const boxes = [...el.querySelectorAll('input[data-k]:not([disabled])')]; const lab = () => { el.querySelector('#lpall').textContent = boxes.every(b => b.checked) ? 'Clear' : 'Select all'; }; lab(); boxes.forEach(b => b.onchange = lab);
     el.querySelector('#lpall').onclick = () => { const all = boxes.every(b => b.checked); boxes.forEach(b => b.checked = !all); lab(); };
     el.querySelector('#lpgo').onclick = () => { const kv = el.querySelector('input[name=lpk]:checked'); if (kv) { LP.k = +kv.value; try { localStorage.setItem('wm-lpk', kv.value); } catch (e) { } } done = true; const by = new Set(boxes.filter(b => b.checked).map(b => b.dataset.k)); close(); res(by); }; });
-}
-async function exportPlanPDF() {
-  if (!needPdf()) return; const pls = plansSorted().filter(pl => liveSigns().some(s => s.plan === pl.id && inXS(s))); if (!pls.length) return toast('Mark some signs on a plan first.');
-  const by = await chooseLocBreakdown(); if (!by) return;
-  toast('Making the location plans…'); await loadXFonts(); await loadBrand(); const doc = pxDoc(); coverPage(doc, GR.W, GR.H, 1, 'Wayfinding');
-  const plans = pls.map(pl => { const all = liveSigns().filter(s => s.plan === pl.id && inXS(s)); return { pl, all, typed: all.filter(s => s.t) }; });
-  for (const { pl, all, typed } of plans) await lpPage(doc, pl, await planExtent(pl), '', 'Signage location overview', typed, all);
-  if (by.has('zone') && plans.some(({ pl, typed }) => zonesOn(pl.id).some(z => typed.some(s => inZone(s.x, s.y, z))))) {
-    for (const { pl, all, typed } of plans) for (const z of zonesOn(pl.id)) { const inz = typed.filter(s => inZone(s.x, s.y, z)); if (!inz.length) continue; const zb = zoneBox(z); const pad = Math.max(zb[2], zb[3]) * .12; await lpPage(doc, pl, [zb[0] - pad, zb[1] - pad, zb[2] + pad * 2, zb[3] + pad * 2], z.name || 'Zone', 'Signage locations by zone', inz, all, { zone: z }); }
-  }
-  if (by.has('type')) {
-    for (const t of typesSorted()) for (const { pl, all, typed } of plans) { const l = typed.filter(s => s.t === t.letter); if (!l.length) continue; await lpPage(doc, pl, await planExtent(pl), pluralName(t.name), 'Signage locations by type', l, all); }
-  }
-  dFoot(doc, 'Location Plans', i => doc.__div && doc.__div.has(i));
-  saveFile(xFile('Location Plans', 'pdf'), doc.output('blob'));
-}
-async function exportFrames() {
-  const ts = frameTargets(); if (!ts.length) return toast('Place some typed signs on a plan first.'); if (!window.JSZip) return toast('The zip library did not load. Check your connection and reload.');
-  toast('Making ' + ts.length + ' frames…'); await loadBrand(); const zip = new JSZip(); let k = 1; zip.file('00_Cover.svg', coverSVG());
-  for (const t of ts) { try { const f = await frameModel(t); zip.file(String(k++).padStart(2, '0') + '_' + camelW(f.title) + '.svg', frameSVG(f)); } catch (e) { console.error(e); } }
-  saveFile(xFile('Location Plans Frames', 'zip'), await zip.generateAsync({ type: 'blob' }));
-}
-
-/* ---------- Client review: plans, then a sheet per type to tick and comment on, all on the shared grid ---------- */
-async function exportReviewPDF() {
-  if (!needPdf()) return; const grps = [...typesSorted().map(t => ({ title: pluralName(t.name), code: t.letter, t, l: signsOf(t.letter).filter(inXS) })), { title: 'Sign type to be confirmed', code: '', l: liveSigns().filter(s => !s.t).filter(inXS).sort(byCode) }].filter(g => g.l.length); if (!grps.length) return toast('Mark some signs on the plan first.');
-  toast('Making the client review PDF…'); await loadXFonts(); await loadBrand(); const doc = pxDoc(); coverPage(doc, GR.W, GR.H, 1, 'Wayfinding');
-  newPage(doc); dTitle(doc, scopeLine(), 'How to review');
-  F(doc, 'r', TS.lead); doc.text(doc.splitTextToSize('The plans show where each sign goes, by its code. The sheets after them list every sign with its wording. For each sign, tick Approve, or tick Change and write what needs to change in Comments: the wording, the position, or anything else. Mark a new position on the plan with the sign code if it needs to move.', 900), D.M, D.body, { lineHeightFactor: 1.45 });
-  F(doc, 'r', TS.body); doc.text(['Signs in this review: ' + grps.reduce((a, g) => a + g.l.length, 0), 'Issued ' + xDate()], D.c3, D.body, { lineHeightFactor: 1.6 });
-  for (const t of frameTargets()) { let f; try { f = await frameModel(t); } catch (e) { console.error(e); continue; } newPage(doc); framePDF(doc, f); }
-  const box = (d, x, y) => { d.setLineWidth(1.4); d.setDrawColor(XC.ink); d.rect(x, y, 16, 16, 'S'); };
-  for (const G of grps) {
-    const l = G.l;
-    newPage(doc); dTitle(doc, 'For review', G.title, G.code);
-    doc.autoTable({ ...dTable({ styles: { ...dTable().styles, minCellHeight: 90 } }), startY: D.top + 10, showHead: 'everyPage', head: [['SIGN', 'WORDING', 'LOCATION', 'APPROVE', 'CHANGE', 'COMMENTS']], body: subRowsX(G.t, l, s => [code(s), (s.what ? s.what + '\n' : '') + pdfCopy(s, 'No copy yet') + (dirsOf(s.dir).length ? '\nArrows: ' + arrWords(s.dir) : ''), locStr(s), '', '', ''], 6), columnStyles: { 0: { ...pxMono(), cellWidth: GR.CW }, 1: { cellWidth: gw(4) }, 2: { cellWidth: gw(2) }, 3: { cellWidth: GR.CW }, 4: { cellWidth: GR.CW } },
-      didDrawCell: d => { if (d.section === 'body' && !(d.cell.raw && d.cell.raw._sub) && (d.column.index === 3 || d.column.index === 4)) box(d.doc, d.cell.x, d.cell.y + 9); },
-      didDrawPage: d => { if (d.pageNumber > 1) dTitle(doc, 'For review, continued', G.title, G.code); } });
-  }
-  newPage(doc); dTitle(doc, 'Anything not about one sign', 'General comments'); doc.setLineWidth(.75); for (let y = D.top + 60; y <= D.end - 120; y += 56) doc.line(D.M, y, D.W - D.M, y);
-  F(doc, 'm', TS.label); doc.text('REVIEWED BY', D.M, D.end - 20); doc.text('DATE', D.c3, D.end - 20); doc.line(D.M + 130, D.end - 18, D.c3 - 50, D.end - 18); doc.line(D.c3 + 70, D.end - 18, D.W - D.M, D.end - 18);
-  await endPx(doc); dFoot(doc, 'Client review', (i, n) => i === n);
-  saveFile(xFile('Client Review', 'pdf'), doc.output('blob'));
 }

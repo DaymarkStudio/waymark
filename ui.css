@@ -4140,3 +4140,118 @@ img{object-position:center}
 .about .abfoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .about .abtour{font-size:13.5px;font-weight:600}
 .wqhelp{margin:-4px 0 10px;font-size:13px;color:var(--mid)}
+
+/* ---------- client start screen, clearer (Vic, Dec 23): project big, three short steps, one card with you, progress and the button ---------- */
+.wpanel.w2{width:min(980px,100%);padding:44px 48px 40px}
+.w2 .w2top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:13px;color:var(--mid)}
+.w2 .w2top .wey{margin:0;padding:0;border:0;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:var(--ink)}
+.w2 h1{font-size:44px;line-height:1.05;margin:14px 0 12px;letter-spacing:-.015em}
+.w2 .wlead{font-size:18px;color:var(--ink);max-width:640px;margin:0 0 32px}
+.w2 .w2g{display:grid;grid-template-columns:1fr 400px;gap:40px;align-items:start;border-top:1px solid var(--ink);padding-top:24px}
+.w2 .w2l{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mid);margin:0 0 12px}
+.w2 .w2st{list-style:none;margin:0;padding:0}
+.w2 .w2st li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--hair)}
+.w2 .w2st li:first-child{border-top:0;padding-top:2px}
+.w2 .w2st b{width:26px;height:26px;border-radius:50%;background:var(--red);color:var(--onred,#fff);display:grid;place-items:center;font:600 12.5px var(--mono);flex:none}
+.w2 .w2st span{font-size:16.5px;line-height:1.3}
+.w2 .w2st small{display:block;font-size:14px;color:var(--mid);margin-top:3px;line-height:1.4}
+.w2 .w2meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin:18px 0 0;font-size:13px;color:var(--mid)}
+.w2 .w2meta span::before{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--mid);margin-right:8px;vertical-align:2px;opacity:.6}
+.w2 .w2card{background:var(--panel,#fff);border:1px solid var(--rule);border-radius:12px;padding:22px 22px 18px}
+.w2 .w2me{display:flex;align-items:center;gap:12px}
+.w2 .w2me span{flex:1;min-width:0;font-size:17px}
+.w2 .w2me small{display:block;font-size:13px;color:var(--mid)}
+.w2 .w2av{width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--off);display:grid;place-items:center;font:600 16px var(--sans,inherit);font-style:normal;flex:none}
+.w2 .w2s{font-size:12.5px;color:var(--mid);margin:10px 0 0;line-height:1.45}
+.w2 .w2f{display:grid;gap:10px}
+.w2 .w2f label span{display:block;font-size:13px;margin-bottom:4px}
+.w2 .w2f label i{font-style:normal;color:var(--mid)}
+.w2 .w2o{margin-top:18px;padding-top:14px;border-top:1px solid var(--hair)}
+.w2 .w2or{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:14px}
+.w2 .w2or small{color:var(--mid);margin-left:8px;font-size:12.5px}
+.w2 .w2os{font:12px var(--mono);color:var(--mid);white-space:nowrap}
+.w2 .w2os.sent{color:#2e9e5b}
+.w2 .wprog2{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--hair)}
+.w2 .wgoes{margin-top:18px}
+.w2 .wgoes .wbtn.pri{width:100%;height:52px;font-size:17px}
+.w2 .wneed{font-size:13px;color:var(--mid);margin:0 0 8px;text-align:center}
+.w2 .wall{margin:12px auto 0}
+@media (max-width:860px){.wpanel.w2{padding:28px 22px 24px}.w2 h1{font-size:32px}.w2 .w2g{grid-template-columns:1fr;gap:24px}.w2 .w2bc{display:none}}
+:root[data-theme=dark] .w2 .w2card{background:var(--paper)}
+
+/* ---------- review steps, clearer (Vic, Dec 23): the client link in its own box, a "Next" line, the current step stands out ---------- */
+#cintro .ckflow li.now:not(.open) .flh{background:color-mix(in srgb,var(--red) 6%,transparent);margin:0 -10px;padding:12px 10px;width:calc(100% + 20px);border-radius:8px}
+#cintro .ckflow li.open .flb{animation:flIn .18s ease-out}
+@keyframes flIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+#cintro .fllink{margin:4px 0 12px;padding:14px;border:1px solid var(--rule);border-radius:10px;background:var(--panel,#fff)}
+#cintro .fllink .flll{display:block;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mid);margin:0 0 8px}
+#cintro .fllink .fllr{display:flex;gap:8px;align-items:center}
+#cintro .fllink .fllt{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--hair,var(--rule));border-radius:6px;background:var(--off);font:12.5px var(--mono);color:var(--ink);text-overflow:ellipsis;cursor:text}
+#cintro .fllink .fllt:focus{outline:none;border-color:var(--ink)}
+#cintro .fllink .btn.okc{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+#cintro .fllink p{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--mid)}
+#cintro .fllink p b{color:#2e9e5b;font-weight:600}
+#cintro .fllink .fllx{margin-top:8px}
+#cintro .fllink .fllx .tlink{font-size:12.5px}
+#cintro .fllink.mini{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:14px 0 4px;padding:10px 12px}
+#cintro .fllink.mini .flll{margin:0}
+#cintro .fllink.mini .fllx{grid-column:1/-1;margin:0}
+#cintro .flnx{display:flex;gap:10px;align-items:baseline;margin:14px 0 0!important;padding-top:10px;border-top:1px dotted var(--rule);font-size:12.5px!important;color:var(--ink)!important}
+#cintro .flnx span{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--red);flex:none}
+:root[data-theme=dark] #cintro .fllink{background:var(--paper)}
+:root[data-theme=red] #cintro .fllink .btn.okc{background:#0B0B0B;border-color:#0B0B0B;color:#fff}
+:root[data-theme=red] #cintro .fllink p b,:root[data-theme=red] .w2 .w2os.sent{color:#0B0B0B}
+.pgh .pghq{font-size:12.5px;color:var(--mid);margin-left:10px;font-weight:400}
+/* long project names stay on one line in the top bar, shortened with … (full name on hover and in the menu) (Vic, Dec 23) */
+#proj{min-width:0;max-width:min(34vw,420px);overflow:hidden}
+#proj .pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#proj .job{white-space:nowrap;flex:none}
+#insp .iprops{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#insp .ipr{min-width:0}#insp .ipr .v .tnm{min-width:0}
+.whd .wname.long{font-size:22px;line-height:1.2;letter-spacing:-.005em}
+/* steps a little tighter so the sign list gets more room (Vic, Dec 23) */
+#cintro .ckflow .flh{padding:9px 0}
+#cintro .ckflow li.now:not(.open) .flh{padding:9px 10px}
+#cintro .ckflow .flb{padding:0 0 12px 40px}
+#cintro .fllink.mini{grid-template-columns:auto 1fr auto;margin:12px 0 2px;padding:8px 10px}
+#cintro .fllink.mini .fllx{grid-column:auto}
+#cintro .fllink.mini .fllt{height:28px}
+#cintro .fllink.mini .btn.sm{height:28px;padding:0 12px}
+.xmenu .xw{color:var(--mid);font-weight:500}
+
+/* ---------- Production, clearer (Vic, Dec 23): a programme with milestones, labelled phase details, what's holding a phase up ---------- */
+.ptl .ptlh{display:flex;align-items:baseline;gap:14px}
+.ptl .ptlhs{font-size:13px;color:var(--mid)}
+.ptlr.ptlsub{border-top:1px solid var(--ink);margin-top:6px;padding-top:14px}
+.ptlr .ptlsh{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mid)}
+.ptlr.pms .msi{display:flex;align-items:center;gap:10px}
+.ptlr.pms .msck{width:18px;height:18px;border:1.4px solid var(--ink);border-radius:4px;background:none;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+.ptlr.pms .msck.on{background:var(--ink);color:var(--off)}
+.ptlr.pms .msck svg{width:11px;height:11px}
+.ptlr.pms .msck.on svg path{stroke:var(--off)}
+.ptlr.pms .nm{cursor:default}
+.ptlr.pms.done .nm{color:var(--mid);text-decoration:line-through;text-decoration-color:var(--rule)}
+.ptlr.pms.late .nm small{color:var(--red)}
+.ptlr.pms .msd{position:absolute;top:50%;width:12px;height:12px;background:var(--ink);transform:translate(-50%,-50%) rotate(45deg);cursor:pointer;z-index:2}
+.ptlr.pms.done .msd{background:var(--mid)}
+.ptlr.pms.late .msd{background:var(--red)}
+.ptlr.pms .msd:hover{transform:translate(-50%,-50%) rotate(45deg) scale(1.25)}
+.ptlr.pms .ptld{margin-left:10px}
+.msin{font:13px var(--mono);padding:6px 8px;border:1px solid var(--ink);background:var(--off);color:var(--ink)}
+.ptladd .na .tlink{font-size:inherit}
+.phh1 .phw{gap:22px}
+.phh1 .phf{display:inline-flex;flex-direction:column;gap:2px;font-size:14px}
+.phh1 .phf small{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mid)}
+.phhold{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:12px 16px 12px 24px;border-bottom:1px solid var(--rule);font-size:13.5px}
+.phhold .phhl{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--red)}
+.phhold b{font-weight:600}
+.phhold .phok{color:var(--mid)}
+.pdg{grid-template-columns:repeat(5,66px)!important}
+.prw .pdg .pc{width:66px}
+.pch .pdg span{font-size:11.5px!important}
+:root[data-theme=red] .ptlr.pms.late .msd{background:#0B0B0B}
+:root[data-theme=red] .phhold .phhl,:root[data-theme=red] .ptlr.pms.late .nm small{color:#0B0B0B}
+.menu .mnote{padding:4px 14px 10px;font-size:12.5px;line-height:1.5;color:var(--mid);border-bottom:1px solid var(--hair,var(--rule));margin-bottom:4px}
+.prw.hm .qy small{display:block;font:12px var(--sans,inherit);color:var(--mid);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#proj{margin-right:28px}
+.phh1 .phf{align-items:flex-start;text-align:left}
+.phh1 .phw{align-items:flex-end}

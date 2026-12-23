@@ -34,7 +34,7 @@ async function backupProject(p) {
     const d = new Date(); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     await saveFile(`${[bkSafe(p.jobCode), bkSafe(p.name), 'Backup', day].filter(Boolean).join('_')}.json`, new Blob([JSON.stringify(out)], { type: 'application/json' }));
     if (miss) toast(`Backup saved, but ${miss} file${miss === 1 ? '' : 's'} could not be read.`);
-  } catch (e) { console.error(e); toast('Backup failed: ' + (e && (e.code || e.message) || 'error')); }
+  } catch (e) { console.error(e); toast('Couldn’t make the backup. Try again in a moment.' + (e && (e.code || e.message) ? ' (' + (e.code || e.message) + ')' : '')); }
 }
 
 async function importBackup(file) {
@@ -54,5 +54,5 @@ async function importBackup(file) {
     for (const col of Object.keys(COLS)) for (const d of (B.cols[col] || [])) { const doc = bkSwap(d, map); await queueWrite(`projects/${pid}/${col}/${d.id}`, () => S.db.doc(`projects/${pid}/${col}/${d.id}`).set(clean(doc))); }
     await putProject(p); renderHome();
     toast(miss ? `Imported ${p.name}, but ${miss} file${miss === 1 ? '' : 's'} could not be uploaded.` : `Imported ${p.name}.`);
-  } catch (e) { console.error(e); toast('Import failed: ' + (e && (e.code || e.message) || 'error')); }
+  } catch (e) { console.error(e); toast('Couldn’t import that backup. Check it’s a WAYMARK backup file and try again.' + (e && (e.code || e.message) ? ' (' + (e.code || e.message) + ')' : '')); }
 }

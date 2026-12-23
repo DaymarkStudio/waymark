@@ -26,7 +26,6 @@ function getEnt(asset, pageNo, oc) {
 const I = [1, 0, 0, 1, 0, 0];
 const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
 const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
-function similarity(r1, r2, b1, b2) { const rx = r2[0] - r1[0], ry = r2[1] - r1[1], bx = b2[0] - b1[0], by = b2[1] - b1[1]; const d = rx * rx + ry * ry; if (!d) return I.slice(); const sr = (bx * rx + by * ry) / d, si = (by * rx - bx * ry) / d; return [sr, si, -si, sr, b1[0] - (sr * r1[0] - si * r1[1]), b1[1] - (si * r1[0] + sr * r1[1])]; }
 const lastRev = pl => pl && pl.revs && pl.revs[pl.revs.length - 1];
 /* images can be pieces too */
 const IMGE = new Map();

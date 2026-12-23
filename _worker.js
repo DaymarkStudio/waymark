@@ -90,7 +90,7 @@ input{width:100%;font:inherit;padding:11px 12px;border:1px solid #231F20;backgro
 button{margin-top:24px;width:100%;padding:14px;border:0;border-radius:99px;background:#E62626;color:#fff;font:600 15px Suisse,system-ui,sans-serif;cursor:pointer}.msg{color:#E62626;margin:0 0 4px}</style></head><body>
 <form method="post" action="/signin"><div class="mark"><svg viewBox="0 0 114 126" aria-hidden="true"><path d="M114 125.06L82.096 0H31.904L0 125.06H114Z" fill="#E62626"/></svg>WAYMARK</div>
 <h1>Sign in</h1>${msg ? `<p class="msg">${e(msg)}</p>` : ''}
-<label for="n">Your name</label><input id="n" name="name" autocomplete="name" required value="${e(name)}" placeholder="eg. Vic">
+<label for="n">Your name</label><input id="n" name="name" autocomplete="name" required value="${e(name)}" placeholder="eg. Jane">
 <label for="p">Team password</label><input id="p" name="password" type="password" autocomplete="current-password" required ${name ? 'autofocus' : ''}>
 <button>Sign in</button></form></body></html>`, { status: msg ? 401 : 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' } });
 }

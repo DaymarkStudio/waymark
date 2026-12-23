@@ -61,7 +61,7 @@
       setTimeout(() => { if (bar.isConnected) bar.remove(); URL.revokeObjectURL(url); }, 10 * 60 * 1000);
     }
   };
-  const user = { id: async () => 'vic', profiles: async ids => Object.fromEntries((ids || []).map(i => [i, { name: i === 'vic' ? 'Vic' : 'Client' }])) };
+  const user = { id: async () => 'preview', profiles: async ids => Object.fromEntries((ids || []).map(i => [i, { name: i === 'preview' || i === 'vic' ? 'Local preview' : 'Client' }])) };
   window.claude = { use: async n => { await ready; return { db, assets, downloads, user }[n] || null; } };
 
   /* ---------- sample project: a two-level plan PDF drawn with jsPDF, plus old-format data the tool converts itself ---------- */
