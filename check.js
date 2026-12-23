@@ -333,9 +333,12 @@ function ckCard(r) {
   const ty = $('#ckty'); if (ty) ty.onclick = () => showSignOnPlan(s.id);
   const rm = $('#ckrm'); if (rm) rm.onclick = () => { patchSign(s.id, { del: 1 }, 'Removed by the client'); C.sel = null; toast('Sign removed.', () => undo()); };
   $$('[data-fdone]', el).forEach(b => b.onclick = async () => { const x = S.comments.get(b.dataset.fdone); if (x.done) { const { done, reply, ...rest } = x; put('comments', rest); return; } const v = await ask('Mark done', [{ label: 'Reply to the client (optional). They see it on their link.', value: '', ph: 'eg. Moved to the other door' }], 'Mark done'); if (!v) return; put('comments', { ...S.comments.get(x.id), done: now(), reply: v[0] || '' }); toast('Done.', () => undo()); });
-  const ct = $('#cct'); ct.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#ccs').click(); };
-  const sr = $('#ccsrc'); if (sr) sr.onchange = () => { RVO.src = sr.value; };
-  $('#ccs').onclick = () => { const v = ct.value.trim(); if (!v) return ct.focus(); const k2 = sr ? sr.value : ''; addComment({ round: r.id, sign: s.id, text: v, ...(team ? (k2 === 'note' ? { note: 1 } : { src: k2 }) : {}) }); ct.value = ''; render(); toast(team && k2 !== 'note' ? 'Logged. It’s on the to do list until it’s done.' : 'Posted.', () => undo()); };
+  bindConvo(r, s);
+  /* reference photo straight from the review, so the card can be finished here (Vic, Dec 23) */
+  { const f = $('#tkphf'), z = $('#tkphz'); if (f && z) { const pick = () => f.click(); const go = file => { if (file) addPhoto(s.id, file); };
+    ['tkpha', 'tkphr'].forEach(id => { const b = $('#' + id); if (b) b.onclick = pick; }); f.onchange = () => { go(f.files[0]); f.value = ''; };
+    const d = $('#tkphd'); if (d) d.onclick = () => { patchSign(s.id, { photo: '' }, 'Photo removed in review'); toast('Photo removed.', () => undo()); };
+    z.ondragover = e => { e.preventDefault(); z.classList.add('drop'); }; z.ondragleave = () => z.classList.remove('drop'); z.ondrop = e => { e.preventDefault(); z.classList.remove('drop'); const file = [...(e.dataTransfer.files || [])].find(x => /^image\//.test(x.type) || /\.hei[cf]$/i.test(x.name)); if (file) go(file); else toast('Drop an image file (JPG or PNG).'); }; } }
 }
 
 renderReview = renderCheck;
@@ -431,6 +434,36 @@ const wkIsMe = pk => { const w = whoAmI(); return !!(w && pk === w.pk); };
 const ANSW = { loc: { ok: 'Location correct', chg: 'Needs moving', tbc: 'Location TBC', skip: '' }, copy: { ok: 'Content correct', chg: 'Needs changes', tbc: 'Content TBC', skip: '' } };
 function voiceBits(v, s) { return [['loc', v.loc], ...(s.nc ? [] : [['copy', v.copy]])].filter(([, x]) => x && ANSW[f0(x)]).map(([f, x]) => `<span class="wvb ${x}">${x === 'ok' ? CHIP_T : x === 'chg' ? '!' : x === 'tbc' ? '?' : ''}${ANSW[f][x]}</span>`).join('') + (v.fb === 'yes' || v.other === 'chg' ? '<span class="wvb">Left a note</span>' : ''); }
 const f0 = x => x === 'skip' ? null : 'loc';
+/* the conversation on a sign (Vic, Dec 23): the sign's note first, then every comment on it across rounds, as bubbles.
+   Daymark on the left, the client on the right. Anyone can reply to a bubble or add another note. Team-only notes never reach the client */
+const CV_SRC = [['', 'Daymark note'], ['note', 'Team only'], ['meeting', 'Client, in a meeting'], ['email', 'Client, by email'], ['phone', 'Client, on the phone'], ['pdf', 'Client, on a marked-up PDF']];
+function convo(r, s, team) {
+  const all = [...S.comments.values()].filter(x => x.sign === s.id && x.text && (team || !x.note)).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const tops = all.filter(x => !x.parent || !all.some(y => y.id === x.parent)), kids = id => all.filter(x => x.parent === id);
+  const fromClient = x => !!(x.client || x.src);
+  const nm = x => fromClient(x) ? (S.client ? (x.who && !wkIsMe(x.pk) ? x.who : x.client ? 'You' : (x.who || 'Client')) : (x.who || 'Client')) : (x.who || 'Daymark');
+  const meta = x => [x.round && x.round !== r.id && S.rounds.get(x.round) ? S.rounds.get(x.round).name : '', team && x.src ? (CV_SRC.find(c => c[0] === x.src) || [0, x.src])[1] : '', x.note ? 'Team only' : '', x.at ? nzDate(x.at) : ''].filter(Boolean).join(' · ');
+  const bub = (x, reply) => `<div class="cvb ${fromClient(x) ? 'cl' : 'dm'}${x.note ? ' tm' : ''}${reply ? ' rp' : ''}${x.done ? ' dn' : ''}"><div class="cvh"><b>${esc(nm(x))}</b><span>${esc(meta(x))}</span></div><p>${esc(x.text)}</p>
+    ${x.done && x.reply ? `<div class="cvold"><b>Daymark</b> ${esc(x.reply)}</div>` : ''}<div class="cva">${reply ? '' : `<button class="tlink" data-cvrep="${x.id}">Reply</button>`}${team && isFb(x) ? `<button class="tlink mid" data-fdone="${x.id}">${x.done ? 'Reopen' : 'Mark done'}</button>` : ''}${x.done ? '<span class="cvdn">Done</span>' : ''}</div></div>`;
+  const tOnly = s.noteC === 0, cTxt = s.note && !tOnly ? s.note : s.f ? 'Please check this sign.' : '';
+  const nt = team && s.note ? `<div class="cvb dm nt${s.f ? ' ask' : ''}${tOnly ? ' tm' : ''}"><div class="cvh"><b>${s.f ? 'Flag note' : 'Sign note'}</b><span>${tOnly ? 'Team only' : 'The client sees this'}</span></div><p>${esc(s.note)}</p></div>` : !team && cTxt ? `<div class="cvb dm nt${s.f ? ' ask' : ''}"><div class="cvh"><b>${s.f ? 'Daymark asks' : 'Daymark'}</b><span>Note on this sign</span></div><p>${esc(cTxt)}</p></div>` : '';
+  const re = C.cvRe && all.find(x => x.id === C.cvRe);
+  return `<div class="cvw"><div class="wl2">Notes and comments${all.length ? `<sup>${all.length}</sup>` : ''}</div>
+    <div class="cvl">${nt}${tops.map(x => bub(x) + kids(x.id).map(k => bub(k, 1)).join('')).join('')}${!nt && !tops.length ? `<p class="cvnone">${team ? 'No notes yet. Add one for the team or the client.' : 'No comments yet. Add one if there’s anything Daymark should know.'}</p>` : ''}</div>
+    <div class="cvc">${re ? `<div class="cvto">Replying to ${esc(nm(re))}<button class="tlink mid" id="cvReX">Cancel</button></div>` : ''}
+      <textarea class="fld" id="cvT" rows="2" placeholder="${re ? 'Write a reply' : team ? 'Add a note, or log what the client said' : 'Add a comment for Daymark'}"></textarea>
+      <div class="cvf">${team ? `<select class="rsrc" id="cvS" aria-label="What kind of note">${CV_SRC.map(([v, l]) => `<option value="${v}"${(C.cvSrc || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>` : '<span></span>'}<button class="wnx" id="cvA">${re ? 'Reply' : 'Add'}</button></div></div></div>`;
+}
+function bindConvo(r, s) {
+  const t = $('#cvT'); if (!t) return; const team = !S.client;
+  t.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#cvA').click(); };
+  const sl = $('#cvS'); if (sl) sl.onchange = () => { C.cvSrc = sl.value; };
+  $$('[data-cvrep]').forEach(b => b.onclick = () => { C.cvRe = b.dataset.cvrep; render(); setTimeout(() => { const x = $('#cvT'); if (x) x.focus(); }, 40); });
+  { const x = $('#cvReX'); if (x) x.onclick = () => { C.cvRe = null; render(); }; }
+  $('#cvA').onclick = () => { const v = t.value.trim(); if (!v) return t.focus(); const k = team && sl ? sl.value : ''; const par = C.cvRe && S.comments.get(C.cvRe);
+    addComment({ round: r.id, sign: s.id, text: v, ...(par ? { parent: par.id } : {}), ...(team ? { who: S.meName || '', ...(k === 'note' ? { note: 1 } : k ? { src: k } : {}) } : {}) });
+    C.cvRe = null; render(); toast(team ? (k === 'note' ? 'Team note added.' : k ? 'Logged as client feedback.' : par ? 'Reply added. The client can see it.' : 'Note added. The client can see it.') : 'Comment added. Daymark can see it now.', () => undo()); };
+}
 function wkOthers(r, s) {
   if (!S.client) return '';
   const d = decOf(r, s.id) || {}; const vs = (d.voices || []).filter(v => !wkIsMe(v.pk) && (v.loc || v.copy || v.fb || v.other));
@@ -518,12 +551,11 @@ function wkCard(r, s, list) {
     <div class="wscroll"><div class="wbody">
     <div class="whd"><span class="wpill" title="Its marker on the plan" style="--pc:${wkCol(s).c};--pt:${wkCol(s).t}">${s.icon && ICONS[s.icon] ? ico(s.icon, 20) : ''}${esc(code(s))}</span><div class="whdt"><h2 class="wname">${s.what ? esc(s.what) : t ? esc(t.name) : 'Sign'}${s.what && t ? `<small>${esc(t.name)}${a ? ' · ' + esc(a.name) : ''}</small>` : a ? `<small>${esc(a.name)}</small>` : ''}</h2><p class="wmeta">${esc(wkPlace(s))}</p><div class="wchips">${wkPhaseChip(s)}${s.f ? '<span class="wchip flag">⚑ Flagged by Daymark</span>' : ''}</div></div></div>
     ${wkOthers(r, s)}
-    ${s.f ? `<div class="wbx wbx-ask"><div class="wl2">Daymark asks</div><p>${esc(note || 'Please check this sign.')}</p></div>` : note ? `<div class="wbx wbx-note"><div class="wl2">Note from Daymark</div><p>${esc(note)}</p></div>` : ''}
     ${wkSaysGfx(s, gfx)}
     ${s.photo ? `<div class="wbx wbx-photo"><div class="wl2">Reference</div><img src="${blobUrl(s.photo)}" alt="Reference" id="wph" title="Click to see it bigger"></div>` : ''}
     ${img ? `<div class="wpic"><img src="${blobUrl(img)}" alt=""></div>` : ''}
     <dl class="wdl2">${size ? `<dt>Size</dt><dd>${size}</dd>` : ''}${s.h ? `<dt>Height</dt><dd>${esc(s.h)} mm to the top</dd>` : hBySW(s) ? '<dt>Height</dt><dd>Set on site</dd>' : ''}</dl>
-    ${coms.length ? `<div class="wl2">Feedback</div><div class="wnotes">${coms.map(x => `<div class="wnote${x.client ? ' me' : ''}"><b>${x.client ? (x.who && !wkIsMe(x.pk) ? esc(x.who) : 'You') : 'Daymark'}</b> ${esc(x.text)}${x.done ? `<div class="wrep"><b>Daymark</b> ${esc(x.reply || 'Done')}</div>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="wbx wbx-note">${convo(r, s, false)}</div>
     </div></div>
     <div class="wans wsteps2">${steps.map(([f, q], j) => { const on = f === open, a0 = ans(f); return `<div class="wst${on ? ' on' : ''}${a0 ? ' done' : ''}"><button class="wsth" data-wq="${f}"${!on && a0 ? ' data-tip="Click to change or clear this answer"' : ''}><b>${j + 1}/${steps.length}</b><span>${q}</span>${!on && a0 ? `<em class="${/move|New|Needs/.test(a0) ? 'red' : ''}">${a0}</em>` : ''}</button>${on ? `<div class="wstb">${body(f)}</div>` : ''}</div>`; }).join('')}
       </div>
@@ -542,6 +574,7 @@ function wkBindCard(r, s, list) {
   { const gp = $('[data-gophase]', $('#wcard')); if (gp) gp.onclick = () => { C.phx = gp.dataset.gophase; C.phty = new Set([gp.dataset.gophase + '|' + (s.t && typeOf(s.t) ? s.t : '_')]); C.wall = 'ph'; C.wmode = 'plan'; C.phPin = C.hover = s.id; render(); }; }
   on('wlist', () => { C.wl = !C.wl; render(); }); on('wx', () => { C.wmode = 'start'; C.pick = null; render(); });
   $$('[data-wgo]', $('#wcard')).forEach(b => b.onclick = () => { C.wq = null; wkGo(S.signs.get(b.dataset.wgo)); });
+  bindConvo(R_(), s);
   $$('[data-wq]', $('#wcard')).forEach(b => b.onclick = () => { C.wq = b.dataset.wq === 'next' ? null : [s.id, b.dataset.wq]; render(); });
   /* answer a question; a Yes moves on to the next question by itself */
   /* clear an answer: click the picked one again, or Clear answer (Vic, Dec 22) */
@@ -733,18 +766,16 @@ function tkCard(r, s, o) {
     <div class="whd"><span class="wpill" style="--pc:${wkCol(s).c};--pt:${wkCol(s).t}">${s.icon && ICONS[s.icon] ? ico(s.icon, 20) : ''}${esc(code(s))}</span><div class="whdt"><h2 class="wname${String(s.what || '').length > 32 ? ' long' : ''}">${esc(s.what || (s.cadd ? 'New sign' : t ? t.name : 'Sign'))}${s.what && t ? `<small>${esc(t.name)}${a ? ' · ' + esc(a.name) : ''}</small>` : a ? `<small>${esc(a.name)}</small>` : ''}</h2><p class="wmeta">${esc(wkPlace(s))}</p><div class="wchips">${wkPhaseChip(s)}${s.f ? `<span class="wchip flag">⚑ Flagged<button class="wchx" id="ckunf" data-tip="Clear the flag on this sign" aria-label="Clear the flag">×</button></span>` : ''}</div></div></div>
     ${(() => { const q = ((d.voices || []).filter(v => !v.team && v.nn)).map(v => esc(v.name)); return q.length ? `<div class="wbx wbx-ask tknnq"><div class="wl2">From the client</div><p>${q.join(' and ')} ${q.length > 1 ? 'say' : 'says'} this sign isn’t needed.</p><div class="wfr"><button class="tlink" id="tknn2">Mark as not needed</button></div></div>` : ''; })()}
     ${s.cadd ? `<div class="wbx wbx-ask"><div class="wl2">Added ${s.cby === 'client' ? 'by the client' : 'in review'}</div><p>${s.t ? 'It has a sign type now.' : 'Give it a sign type on the plan.'}</p>${s.t ? '' : '<div class="wfr"><button class="tlink" id="ckty">Open it on the plan</button></div>'}</div>` : ''}
-    ${s.f ? `<div class="wbx wbx-ask"><div class="wl2">Flag note${s.noteC === 0 ? ' · team only' : ' · the client sees this'}</div><p>${esc(s.note || 'No note yet')}</p></div>` : ''}
+
     ${C.tked === s.id || s.cadd ? `<div class="wbx ${s.nc ? 'wbx-gfx wfade' : 'wbx-says'}"><div class="wl2">This sign says</div>${s.cadd ? fld('ckw', 'What is this sign?', s.what, 'eg. Pool entry') : ''}${s.nc ? '<p class="wnone">No wording required</p>' : fld('ckcp', s.copyB ? 'Side A' : '', s.copy, 'Type the copy line by line')}${s.copyB ? fld('ckcb', 'Side B', s.copyB, '') : ''}${s.tr || C.tro === s.id ? fld('cktr', esc(s.trLang ? 'Translation, ' + s.trLang : 'Translation'), s.tr, 'The translation, line by line') : ''}<div class="lab ccl">Graphics</div>${fld('ckgx', '', s.gfx, 'eg. Pool pictogram, logo')}<div class="lab ccl">Arrows${s.dir ? ' <button class="tlink mid" data-tkdir="">Clear</button>' : ''}</div><div class="tkarrp"><div class="compass2" role="group" aria-label="Arrows on the sign">${['nw', 'n', 'ne', 'w', '', 'e', 'sw', 's', 'se'].map(d => d ? `<button data-tkdir="${d}" class="${dirsOf(s.dir).includes(d) ? 'on' : ''}" aria-pressed="${dirsOf(s.dir).includes(d)}" aria-label="Arrow ${DW[d]}">${arr(d, 14)}</button>` : '<span class="cmid" aria-hidden="true"></span>').join('')}</div><p class="help">${s.dir ? dirsOf(s.dir).map(d => 'Arrow pointing ' + DW[d]).join(', ') + '.' : 'Pick any arrows that go on this sign.'}</p></div>
       ${!s.tr && C.tro !== s.id ? `<div class="ckopt">${!s.tr && C.tro !== s.id ? '<button class="tlink mid" id="cktro">+ Add a translation</button>' : ''}</div>` : ''}</div><div class="tkedx"><button class="tlink mid" id="tkedx">Done</button></div>` : wkSaysGfx(s, gfx).replace('<div class="wl2">This sign says</div>', '<div class="wl2 wl2e"><span>This sign says</span><button class="tlink mid tked" data-tip="Edit the wording and translation">Edit</button></div>').replace('<div class="wl2">Graphics</div>', '<div class="wl2 wl2e"><span>Graphics</span><button class="tlink mid tked" data-tip="Edit the graphics">Edit</button></div>')}
     <dl class="wdl2 tkq">${t ? '' : '<dt>Sign type</dt><dd><span class="fx">No sign type yet</span></dd>'}${s.h ? `<dt>Height</dt><dd>${esc(s.h)} mm AFFL</dd>` : hBySW(s) ? '<dt>Height</dt><dd>Set on site</dd>' : ''}${t ? `<dt>Faces</dt><dd>${esc((facesOf(s) || 'Single') + ' sided')}</dd>` : ''}${(s.qty || 1) > 1 ? `<dt>Quantity</dt><dd>${s.qty}</dd>` : ''}</dl>
-    ${s.photo ? `<div class="wbx wbx-photo"><div class="wl2">Reference</div><img src="${blobUrl(s.photo)}" alt="Reference" id="tkph" data-tip="Click to see it bigger"></div>` : ''}
+    <div class="wbx wbx-photo" id="tkphz"><div class="wl2">Reference photo${s.photo ? '<span class="tkphx"><button class="tlink mid" id="tkphr">Replace</button><button class="tlink mid" id="tkphd">Remove</button></span>' : ''}</div>${s.photo ? `<img src="${blobUrl(s.photo)}" alt="Reference" id="tkph" data-tip="Click to see it bigger">` : `<button class="tkphadd" id="tkpha">Drop a photo here, or click to add one<small>For the team, the client and the sign writer</small></button>`}<input type="file" accept="image/*,.heic,.heif" id="tkphf" hidden></div>
     ${(() => { const img = (a && (a.mockup || a.art)) || (t && (t.mockup || t.art)); return img ? `<div class="wpic"><img src="${blobUrl(img)}" alt=""></div>` : ''; })()}
     <div class="wbx wbx-gfx"><div class="wl2">Size</div>${ev ? `<div class="cksz">${ev}</div>` : size ? `<p class="ro mono">${esc(sp[size])}</p>` : ''}</div>
     ${(() => { const rows = Object.entries(sp || {}).filter(([k2, v]) => v != null && String(v).trim() !== ''); const ov = typeof sOv === 'function' ? sOv(s) : {}; const op = C.tkSpec !== false && C.tkSpec;
       return t ? `<div class="wbx tkspec${op ? ' open' : ''}"><button class="tkspech" id="tkspec" aria-expanded="${!!op}"><span class="wl2">Specification</span><span class="n">${rows.length ? nOf(rows.length, 'item') : 'Not set yet'}</span>${CHEV}</button>${op ? (rows.length ? `<table class="tkst">${rows.map(([k2, v]) => `<tr${ov[k2] != null ? ' class="own"' : ''}><th>${esc(k2)}</th><td>${esc(v)}${ov[k2] != null ? '<i data-tip="Set on this sign, not the sign type">This sign</i>' : ''}</td></tr>`).join('')}</table>` : '<p class="na">No spec on this sign type yet.</p>') + `<div class="tkspf"><button class="tlink mid" id="tkspe" data-tip="Open this sign on the Plan page to edit its spec">Edit spec in Plan</button></div>` : ''}</div>` : ''; })()}
-    <div class="wbx wbx-note"><div class="wl2">Notes</div>${coms.map(x => `<div class="cmt ro${x.done ? ' done' : ''}"><b>${x.note ? 'Team note' : x.client || x.src ? esc(x.who || 'Client') : 'Daymark'}</b>${x.src || x.client ? `<span class="mid"> · ${esc(srcLbl(x))} · ${esc(nzDate(x.at))}</span>` : ''} ${esc(x.text)}${x.done ? `<div class="rep"><b>Daymark</b> ${esc(x.reply || 'Done')}</div>` : ''}${isFb(x) ? `<div class="fres"><button class="tlink mid" data-fdone="${x.id}">${x.done ? 'Reopen' : 'Mark done'}</button></div>` : ''}</div>`).join('')}
-      <textarea class="fld" id="cct" rows="2" placeholder="What the client said, or a note for the team"></textarea>
-      <div class="wfr wfr2"><select class="rsrc" id="ccsrc" aria-label="Where it came from">${FB_SRC.map(([v, l]) => `<option value="${v}"${(RVO.src || 'general') === v ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="wnx" id="ccs">Post</button></div></div>
+    <div class="wbx wbx-note">${convo(r, s, true)}</div>
     <div class="tknn"><span>Sign no longer needed?</span><button class="tlink" id="tknn" data-tip="Takes it off the plan. It stays in this round’s history, where you can restore it">Mark as not needed</button></div>
     </div></div>
     <div class="wans wsteps2 tsteps">
