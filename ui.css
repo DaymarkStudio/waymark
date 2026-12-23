@@ -4947,3 +4947,61 @@ img{object-position:center}
 .wqline i{display:none}
 @media (prefers-reduced-motion:reduce){.wqline .wqpill{transition:none}}
 :root[data-theme=red] .wqline .wqpill{border-color:#0B0B0B}
+/* sign codes in their type's colour, so the list scans like the plan (Vic, Dec 23) */
+.p2 .psub .prw.ps .cd .tp{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:22px;padding:0 8px;border-radius:11px;font:600 12px var(--mono);box-sizing:border-box}
+
+/* Production tables: the signs table shares the sign type table's edges. Its first column matches, and status,
+   on site and snag take exactly the width of the steps and menu columns above, so the main divide lines up (Vic, Dec 23) */
+.p2 .psub .prw.ps{grid-template-columns:28px 76px minmax(0,1fr) minmax(0,.85fr) 120px 170px 110px minmax(0,1fr) 44px!important}
+.p2 .psub .prw.ps .opc{grid-column:9!important}
+.p2 .p2sec>.pch.pt,.p2 .p2sec>.prw.pt{grid-template-columns:28px minmax(0,1.4fr) minmax(0,1.3fr) 420px 44px!important}
+.p2 .psub{margin-left:28px!important;margin-right:28px!important;border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+
+/* the phase's to-do list, at the top of the phase */
+.p2 .ptdo{margin:0 28px 22px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
+.p2 .ptdoh{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;border:0;background:none;font:500 14px var(--sans);color:var(--ink);cursor:pointer;text-align:left}
+.p2 .ptdoh svg{width:12px;height:12px;transform:rotate(-90deg);transition:transform .15s}
+.p2 .ptdo.open .ptdoh svg{transform:none}
+.p2 .ptdoh b{font:500 12px var(--mono);color:var(--mid)}
+.p2 .ptdo ol{list-style:none;margin:0;padding:0 8px 8px;border-top:1px solid var(--rule)}
+.p2 .ptdoi{display:grid;grid-template-columns:auto minmax(0,220px) minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 8px;border:0;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);background:none;text-align:left;font:inherit;font-size:14px;cursor:pointer}
+.p2 .ptdo li:last-child .ptdoi{border-bottom:0}
+.p2 .ptdoi:hover{background:var(--hover)}
+.p2 .ptdot{color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p2 .ptdol{font-weight:500}
+.p2 .ptdoa{color:var(--mid)}
+/* signs table: its column edges line up with the sign type table's — Sign ends where "Sign type" ends,
+   Status starts where the steps start (Vic, Dec 23) */
+.p2 .psub .prw.ps{grid-template-columns:28px calc((100% - 492px) * .5185) calc((100% - 492px) * .4815 - 120px) 120px 170px 110px 140px 44px!important}
+.p2 .psub .prw.ps .sc{grid-column:2!important}
+.p2 .psub .prw.ps .zn{grid-column:3!important}
+.p2 .psub .prw.ps .hc{grid-column:4!important}
+.p2 .psub .prw.ps .cellb,.p2 .psub .prw.ps .sth{grid-column:5!important}
+.p2 .psub .prw.ps .inst,.p2 .psub .prw.ps .insth{grid-column:6!important}
+.p2 .psub .prw.ps .sn{grid-column:7!important}
+.p2 .psub .prw.ps .opc{grid-column:8!important}
+.p2 .psub .prw.ps.p2sh .cd{grid-column:auto!important}
+@media (max-width:1250px){.p2 .psub .prw.ps{grid-template-columns:28px calc((100% - 452px) * .538) calc((100% - 452px) * .462 - 100px) 100px 150px 100px 162px 40px!important}.p2 .psub .prw.ps .sn{display:flex!important}}
+/* signs table, final tidy (Vic, Dec 23): one quiet style for empty cells, values in ink, nothing shouting */
+.p2 .psub .prw.ps .hc .na,.p2 .psub .prw.ps .sn .na{color:var(--mid);opacity:.8}
+.p2 .psub .prw.ps .hc .ie,.p2 .psub .prw.ps .sn .ie{cursor:text;border-bottom:1px dotted transparent}
+.p2 .psub .prw.ps .hc .ie:hover,.p2 .psub .prw.ps .sn .ie:hover{border-bottom-color:var(--mid)}
+.p2 .psub .prw.ps .zn{color:var(--ink)}
+.p2 .psub .prw.ps .sc>.ie{font-weight:500}
+.p2 .psub .prw.ps .opc{border-left:1px solid color-mix(in srgb,var(--rule) 70%,transparent)!important}
+.p2 .psub .prw.ps:hover{background:color-mix(in srgb,var(--hover) 70%,transparent)}
+.p2 .p2sec>.prw.pt.open,.p2 .p2sec>.prw.pt:has(+.psub){background:var(--paper);border-bottom:1px solid var(--ink)}
+/* no line after the narrow chevron column; it reads as part of the row (Vic, Dec 23) */
+.p2 .p2sec>.pch.pt>:nth-child(2),.p2 .p2sec>.prw.pt>:nth-child(2){border-left:0!important}
+.p2 .p2sec>.prw.pt>:first-child{align-self:stretch;display:flex;align-items:center;justify-content:center}
+/* signs table columns land exactly on the step columns above: Status = Approved + Artworked, On site = Issued,
+   Snag = Proof + Installed, then the open button under the menu */
+.p2 .psub .prw.ps{grid-template-columns:28px calc((100% - 492px) * .5185) calc((100% - 492px) * .4815 - 120px) 120px 168px 84px 168px 44px!important}
+.p2 .psub .prw.ps .inst{justify-content:center}
+.p2 .psub .prw.ps .inst span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.p2 .psub .prw.ps .insth{justify-content:center;text-align:center}
+.p2 .psub .prw.ps .inst input{width:16px;height:16px;margin:0}
+@media (max-width:1250px){.p2 .psub .prw.ps{grid-template-columns:28px calc((100% - 418px) * .538) calc((100% - 418px) * .462 - 100px) 100px 140px 70px 140px 40px!important}.p2 .p2sec>.pch.pt,.p2 .p2sec>.prw.pt{grid-template-columns:28px minmax(0,1.4fr) minmax(0,1.2fr) 350px 40px!important}}
+.p2 .psub .prw.ps .opc{width:auto!important;height:auto!important;margin:0!important;justify-self:stretch!important;align-self:stretch!important;border-radius:0!important;border-top:0!important;border-right:0!important;border-bottom:0!important}
+.p2 .psub .prw.ps .opc{position:static!important;transform:none!important;right:auto!important;left:auto!important;top:auto!important;display:flex!important;align-items:center;justify-content:center}
+.p2 .psub .prw.ps .insth{white-space:nowrap;padding-left:4px!important;padding-right:4px!important}.p2 .psub .prw.ps .cellb{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
