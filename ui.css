@@ -5236,3 +5236,91 @@ img{object-position:center}
 /* no underlines on these small links (Vic, Dec 23) */
 .wchips .wphsl,#cintro .ckflow.fl2 .flmore .tlink,#cintro .flhist .tlink{text-decoration:none!important}
 .wchips .wphsl:hover{color:var(--ink)}
+/* Daymark asks, on the client's question (Vic, Dec 24): one quiet line, only when the team asked something */
+.wtbc{display:flex;gap:8px;align-items:baseline;margin:-6px 0 16px;font-size:12.5px;line-height:1.45;color:var(--mid)}
+.wtbc i{flex:none;width:6px;height:6px;border-radius:50%;background:#E8A317;transform:translateY(-1px)}
+.wtbc b{font-weight:500;color:var(--ink)}
+/* the team's side: Ask the client about this, under an internal TBC */
+.tkaskl{display:inline-block;margin-top:10px;font-size:12.5px;color:var(--mid);text-decoration:none!important}
+.tkaskl:hover{color:var(--ink)}
+.tkask{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--mid)}
+.tkask b{font-weight:500;color:var(--ink)}
+.tkask .tkaska{display:flex;gap:12px;flex:none}
+.tkask .tkaska .tlink{font-size:12.5px;color:var(--mid);text-decoration:none!important}
+.tkask .tkaska .tlink:hover{color:var(--ink)}
+.tkask.open{display:block}
+.tkask.open .fld{width:100%;box-sizing:border-box;font-size:13px}
+.tkask .tkaskf{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:8px}
+/* internal review: the questions sit outside the sign card, like the client's (Vic, Dec 24) */
+@media (min-width:761px){
+  #insp:has(.tkdock){overflow:visible!important}
+  #insp .tcard:has(.tkdock){position:relative;overflow:visible!important}
+  #insp .tcard>.tkdock{position:absolute;right:calc(100% + 12px);bottom:-1px;width:420px!important;max-height:calc(100vh - 140px);display:flex;flex-direction:column;background:var(--off);border:1px solid var(--ink);border-radius:14px;overflow:hidden;z-index:6;box-shadow:0 8px 28px rgba(0,0,0,.08)}
+  #insp .tcard>.tkdock .wans{border-top:0!important;padding:16px 16px 6px!important;max-height:none!important;overflow:auto;box-shadow:none!important;flex:1 1 auto;min-height:0;margin:0!important}
+  #insp .tcard>.tkdock .wnav{padding:12px 18px 14px;border-top:1px solid var(--rule);margin:0}
+}
+@media (min-width:761px) and (max-width:1440px){#insp .tcard>.tkdock{width:380px!important}}
+#stage.rvmode{box-shadow:none!important} /* no red frame round the review (Vic, Dec 24) */
+.cview.io:has(.tkdock) #zoompill{top:16px!important;bottom:auto!important} /* out of the way of the questions (Vic, Dec 24) */
+body:has(#insp .tkdock) #zoompill{top:16px!important;bottom:auto!important}
+/* No copy required, beside This sign says, in both reviews (Vic, Dec 24) */
+.tkncl{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tkncl .nc{display:inline-flex;align-items:center;gap:6px;font:400 12.5px var(--sans);text-transform:none;letter-spacing:0;color:var(--mid);cursor:pointer}
+.tkncl .nc input{margin:0;accent-color:var(--ink)}
+#stage.cview.rvmode:has(#insp .tkdock) #zoompill{top:16px!important;bottom:auto!important}
+/* tuck the review panel away for more of the plan (Vic, Dec 24) */
+#stage.cview #plist{transition:transform .22s var(--ease),opacity .22s}
+#stage.cview.tuck #plist{transform:translateX(calc(-100% - 24px));opacity:0;pointer-events:none}
+#stage.cview .pltuck{position:absolute;top:28px;left:436px;z-index:8;width:28px;height:40px;padding:0;display:grid;place-items:center;border:1px solid var(--ink);border-left:0;border-radius:0 10px 10px 0;background:var(--off);color:var(--ink);cursor:pointer;transition:left .22s var(--ease)}
+#stage.cview .pltuck:hover{background:var(--panel)}
+#stage.cview .pltuck svg{transition:transform .22s}
+#stage.cview.tuck .pltuck{left:16px;border-left:1px solid var(--ink);border-radius:10px}
+#stage.cview.tuck .pltuck svg{transform:rotate(180deg)}
+#stage:not(.cview) .pltuck{display:none}
+#stage.cview.tuck .flrs,#stage.cview.tuck .ckfl{left:16px!important}
+@media (max-width:760px){#stage.cview .pltuck{display:none}}
+#stage.cview #plbar{transition:left .22s var(--ease)}
+#stage.cview.tuck #plbar{left:16px!important}
+/* flag a sign from the internal review (Vic, Dec 24): a quiet outline chip until it's flagged */
+.wchip.flagadd{background:none;border:1px dashed var(--rule);color:var(--mid);cursor:pointer;font:inherit;font-size:12.5px}
+.wchip.flagadd:hover{border-color:var(--red);color:var(--red)}
+.cva [data-cvdel]:hover{color:var(--red)}
+.cvb .cva [data-cvdel]{opacity:0;transition:opacity .12s}
+.cvb:hover .cva [data-cvdel],.cvb .cva [data-cvdel]:focus{opacity:1}
+@media (hover:none){.cvb .cva [data-cvdel]{opacity:1}}
+.tkwas{margin:-2px 0 8px;font-size:12px;color:var(--mid)}
+/* resolved notes (Vic, Dec 24) */
+.cvb.rs,.cvb.dn{opacity:.6}
+.cvmore.cvsr{display:block;margin:6px 0 2px;color:var(--mid)}
+.cvb .cva [data-cvres]{opacity:0;transition:opacity .12s}
+.cvb:hover .cva [data-cvres],.cvb .cva [data-cvres]:focus,.cvb.rs .cva [data-cvres]{opacity:1}
+@media (hover:none){.cvb .cva [data-cvres]{opacity:1}}
+/* internal review: one question at a time, like the client's (Vic, Dec 24) */
+#insp .tkdock .tkql{display:flex!important;align-items:center;gap:6px;padding:14px 16px 0;margin:0}
+#insp .tkdock .tkql button{height:30px;padding:0 14px!important;border:1.5px solid transparent;border-radius:16px;background:none;font:inherit;font-size:13px;color:var(--mid);text-decoration:none!important;cursor:pointer}
+#insp .tkdock .tkql button.ans{color:var(--ink)}
+#insp .tkdock .tkql button.on{border-color:var(--red);color:var(--ink);font-weight:600}
+:root[data-theme=red] #insp .tkdock .tkql button.on{border-color:#0B0B0B}
+#insp .tkdock .wst:not(.qon){display:none!important}
+#insp .tkdock .wst.qon{animation:qin-r .22s var(--ease)}
+#insp .tkdock .wst .wsth b{display:none}
+#insp .tkdock .tkqnav{display:flex;justify-content:space-between;align-items:center}
+/* the sign's Note: a short description at the top of the card (Vic, Dec 24) */
+.wbx.wnote{padding:16px 20px}
+.wbx.wnote .wnoteh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.wbx.wnote .wnoteh .wl2{margin:0}
+.wbx.wnote .wnotet{font-size:12px;color:var(--mid)}
+.wbx.wnote p{margin:0;font-size:15px;line-height:1.5}
+.wbx.wnote.ask{border-left:3px solid var(--red)}
+.wbx.wnote.ask .wnoteh .wl2{color:var(--red)}
+.wbx.wnote .cva{margin-top:8px;display:flex;gap:14px}
+.wbx.wnote .cva [data-cvedit],.wbx.wnote .cva [data-cvdel]{opacity:0;transition:opacity .12s}
+.wbx.wnote:hover .cva [data-cvedit],.wbx.wnote:hover .cva [data-cvdel]{opacity:1}
+@media (hover:none){.wbx.wnote .cva [data-cvedit],.wbx.wnote .cva [data-cvdel]{opacity:1}}
+.wbx.wnote.empty{padding:12px 20px;border-style:dashed}
+.wbx.wnote .cved .fld{width:100%;box-sizing:border-box}
+#insp .tkdock .tkqnav .tlink{color:var(--ink)}
+#insp .tkdock .tkqnav .tlink:disabled{color:var(--mid);opacity:.5}
+.wbx.wnote .wnotet{display:flex;align-items:baseline;gap:14px}
+.wbx.wnote .wnotet .cva{margin:0;display:inline-flex;gap:12px}
+.wbx.wnote .wnotet .cva .tlink{font-size:12px}
