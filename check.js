@@ -268,6 +268,7 @@ function renderCheck() {
   /* one step open at a time: opening one closes the others; clicking the open one closes it */
   $$('[data-flow]').forEach(x => x.onclick = () => { const n = +x.dataset.flow; C.flow = C.flowOpen === n ? -1 : n; render(); });
   { const b = $('#flChk'); if (b) b.onclick = () => { C.walk = null; const w = ckOrder(r).find(x => ckState(r, x) === 'wait') || ckOrder(r)[0]; ckGo(w); }; }
+  $$('[data-flrec]').forEach(b => b.onclick = () => { C.flRecOpen = !C.flRecOpen; render(); });
   { const b = $('#flRec'); if (b) b.onclick = () => { C.via = $('#flvia').value; C.walk = 'rec'; ckGo(ckOrder(r)[0]); }; }
   { const b = $('#flFb'); if (b) b.onclick = () => { C.walk = 'fb'; const L = sortList(r); ckGo(L.length ? L[0].s : null); }; }
   { const b = $('#flAll'); if (b) b.onclick = () => { const l = sortList(r).filter(i => i.easy); l.forEach(i => acceptItem(S.rounds.get(r.id) || r, i)); toast(nOf(l.length, 'sign') + ' locked in.', () => undo()); render(); }; }
@@ -519,7 +520,7 @@ function wkStart(r, c, n) {
       <div class="w3intro"><span class="w3ey">Sign review${r.name ? ' · ' + esc(r.name) : ''}</span>
         <h1>${esc(p.name || 'Your project')}</h1>
         <p class="w3lead">Welcome to our signage review portal. Please work through this round to verify placement, sign types, and messaging, adding feedback directly on any item that needs amendment.</p>
-        <div class="w3facts">${fact(n, n === 1 ? 'sign to review' : 'signs to review')}${floors > 1 ? fact(floors, 'floors') : ''}${done ? fact(Math.round(done / n * 100) + '%', 'checked so far') : ''}</div>
+        <div class="w3facts">${fact(n, n === 1 ? 'sign to review' : 'signs to review')}${floors > 1 ? fact(floors, 'floors') : ''}</div>
       </div>
       <div class="w3card w2card">${wkWhoOnly(me)}
         ${done ? `<div class="wprog2"><div class="wpr2h"><span><b>${done} of ${n}</b> checked</span><span class="mono">${Math.round(done / n * 100)}%</span></div><div class="wbar2"><i style="width:${Math.max(1, done / n * 100)}%"></i></div></div>` : ''}
@@ -535,7 +536,7 @@ function wkStart(r, c, n) {
       </ol>
     </section>
     ${L.length ? `<section class="w3sec w3phs"><div class="w3phl"><h2 class="w3h">Phases and dates overview</h2><p>This project will be carried out in ${L.length === 1 ? 'one phase' : 'the following phases'}.</p></div>
-      <div><ol class="w3phr">${L.map(({ ph, n: k }, i) => `<li><span class="w3pn"><b>${esc(phNum(ph.id))}</b>${ph.desc ? `<small>${esc(ph.desc)}</small>` : ''}</span><span class="w3pc">${nOf(k, 'sign')}</span><span class="w3pd">${ph.due ? `<small>Installed by</small>${esc(nzDate(ph.due))}` : '<small>Date</small>To come'}</span></li>`).join('')}</ol><p class="w3phn">You’ll find a full breakdown of each phase and its dates in the review, under Phases and dates at the top left of the plan.</p></div></section>` : ''}
+      <div><ol class="w3phr">${L.map(({ ph, n: k }, i) => `<li><span class="w3pn"><b>${esc(wkPhLabel(ph))}</b>${wkPhDesc(ph) ? `<small>${esc(wkPhDesc(ph))}</small>` : ''}</span><span class="w3pc">${nOf(k, 'sign')}</span><span class="w3pd">${ph.due ? `<small>Installed by</small>${esc(nzDate(ph.due))}` : '<small>Date</small>To come'}</span></li>`).join('')}</ol><p class="w3phn">You’ll find a full breakdown of each phase and its dates in the review, under Phases and dates at the top left of the plan.</p></div></section>` : ''}
     <footer class="w3foot"><span>Saves as you go, so you can stop and come back. Best on a laptop or desktop.</span><span>Questions? Get in touch with your Daymark designer.</span></footer>
   </div></div>`;
 }
@@ -607,6 +608,7 @@ function wkCard(r, s, list) {
     ${wkOthers(r, s)}
     ${wkSaysGfx(s, gfx)}
     <dl class="wdl2">${size ? `<dt>Size</dt><dd>${size}</dd>` : ''}${s.t && typeOf(s.t) ? `<dt>Faces</dt><dd>${esc((facesOf(s) || 'Single') + ' sided')}</dd>` : ''}${s.h ? `<dt>Height</dt><dd>${esc(s.h)} mm to the top</dd>` : hBySW(s) ? '<dt>Height</dt><dd>Set on site</dd>' : ''}</dl>
+    ${wkPhaseBox(s)}
     ${s.photo ? `<div class="wbx wbx-photo"><div class="wl2">Reference</div><img src="${blobUrl(s.photo)}" alt="Reference" id="wph" title="Click to see it bigger"></div>` : ''}
     ${img ? `<div class="wpic"><img src="${blobUrl(img)}" alt=""></div>` : ''}
     </div></div>
@@ -785,25 +787,28 @@ function wkBindNew(r, s, list) {
 /* a client round as a process, step by step: check, share (or record a meeting), client reviews, go through their feedback,
    wrap up. The step you're on is open with its one main action (Vic, Dec 22) */
 function ckFlow(r, c, SL, shared) {
+  /* a client round as five numbered steps (Vic, Dec 23): closed, each is just its number and name.
+     Open, one step at a time: where it's at, one line on what to do, the main action, then anything else in small links */
   const rv = reviewers(r); const clientIn = rSigns(r).some(s => ((decOf(r, s.id) || {}).voices || []).some(v => !v.team)); const rec = Object.values(r.decisions || {}).some(b => b.via && b.via !== 'portal' && b.via !== 'check');
   const sentN = rv.filter(p => p.sentAt).length; const nIn = SL.length; const easy = SL.filter(i => i.easy).length; const chg = c.chg;
   const cur = !shared && !clientIn && !rec ? 2 : !clientIn && !rec ? 3 : nIn ? 4 : 5; const open = C.flow || cur; C.flowOpen = open;
-  const st = n => n === 1 ? (c.wait === 0 ? 'done' : 'opt') : n === 2 ? (shared || rec ? 'done' : '') : n === 3 ? (r.submittedAt || (rv.length && sentN === rv.length) ? 'done' : clientIn ? 'part' : '') : n === 4 ? (clientIn && !nIn ? 'done' : '') : '';
-  const sum = { 1: `${c.ok + c.chg} of ${c.n} checked`, 2: shared ? 'Shared ' + nzDate(r.sentAt) : rec ? 'Recorded by Daymark' : 'Not shared yet', 3: rv.length ? `${nOf(rv.length, 'reviewer')}${sentN ? ' · ' + sentN + ' sent' : ''}` : shared ? 'Waiting on the client' : 'Once it’s shared', 4: nIn ? `${nIn} to review` : clientIn ? 'All settled' : 'Nothing yet', 5: chg ? nOf(chg, 'sign') + ' to change' : c.wait ? c.wait + ' not checked' : 'Everything checked' };
+  const st = n => n === 1 ? (c.wait === 0 ? 'done' : '') : n === 2 ? (shared || rec ? 'done' : '') : n === 3 ? (r.submittedAt || (rv.length && sentN === rv.length) ? 'done' : '') : n === 4 ? (clientIn && !nIn ? 'done' : '') : '';
   const T = { 1: 'Internal review', 2: 'Share with client', 3: 'Client review', 4: 'Review client feedback', 5: 'Wrap up' };
-  /* the client link lives in its own box, always to hand once shared: copy it, see it, preview it (Vic, Dec 23) */
   const link = shared ? clientLink() : ''; const copied = C.copiedAt && Date.now() - C.copiedAt < 4000;
-  const linkBox = (big) => `<div class="fllink${big ? '' : ' mini'}">${big ? '<div class="flll">Client link</div>' : '<span class="flll">Client link</span>'}<div class="fllr"><input class="fllt" readonly value="${esc(link)}" aria-label="Client link" data-tip="Anyone with this link can review this round"><button class="btn sm ${copied ? 'okc' : 'pri'}" data-copylink>${copied ? '✓ Copied' : 'Copy'}</button></div>${big ? `<p>${copied ? '<b>Copied.</b> Paste it into an email to the client. ' : ''}Anyone with the link can review, and each person adds their name. You get an email when someone sends their review.</p>` : ''}<div class="fllx"><button class="tlink" data-prevc${big ? '' : ' data-tip="See this round the way the client will"'}>${big ? 'Preview as client' : 'Preview'}</button></div></div>`;
-  const nxt = t => `<p class="flnx"><span>Next</span>${t}</p>`;
-  const body = n => n === 1 ? `<p>Optional. Check each sign yourselves before it goes to the client. Your answers stay internal.</p><div class="cka"><button class="btn sm" id="flChk">${c.ok + c.chg ? 'Keep checking' : 'Start checking'}</button></div>${shared ? '' : nxt('Share the round with the client.')}`
-    : n === 2 ? `${shared ? linkBox(true) : `<p>Locks in the ${nOf(rSigns(r).length, 'sign')} in this round and copies a link to send to the client.</p><div class="cka"><button class="btn sm pri" id="shareR" data-tip="Lock in the signs for this round and copy a link to send to the client">Share and copy link</button><button class="btn sm rol" data-prevc data-tip="See this round the way the client will">Preview as client</button></div>`}
-      <div class="flor"><span>Received feedback another way, eg. in a meeting?</span></div><div class="flrec"><select class="rsrc" id="flvia" aria-label="Where the answers came from">${TKVIA.filter(x => x[0] !== 'portal' && x[0] !== 'check').map(([v, l]) => `<option value="${v}"${(C.via || 'meeting') === v ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm" id="flRec" data-tip="Step through each sign and record the client’s answers. Each answer notes where it came from">Record answers</button></div>${shared ? nxt('The client reviews each sign. Their answers show up here as they go.') : ''}`
-    : n === 3 ? (rv.length ? rv.map(p => `<div class="ckpp"><span class="nm"><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</span><span class="st" data-tip="${p.sentAt ? esc(p.name) + ' sent their answers on ' + esc(nzDate(p.sentAt)) : esc(p.name) + ' has checked ' + p.n + ' of ' + p.of + ' signs and hasn’t sent yet'}">${p.sentAt ? '<i class="okt"></i>Sent ' + esc(nzDate(p.sentAt)) : `<span class="mono">${p.n}/${p.of}</span> checked`}</span><button class="rvx" data-rvx="${p.pk}" data-tip="Remove ${esc(p.name)}’s answers from this round" aria-label="Remove ${esc(p.name)}’s answers">×</button>${rv.length > 1 ? `<button class="ldr${r.lead === p.pk ? ' on' : ''}" data-lead="${p.pk}" data-tip="${r.lead === p.pk ? esc(p.name) + ' has the final say. Click to take it off' : 'Give ' + esc(p.name) + ' the final say. When reviewers disagree, their answer counts'}">${r.lead === p.pk ? 'Final say' : 'Give final say'}</button>` : ''}</div>`).join('') + (rv.length > 1 ? '<p>When reviewers disagree, the person with final say wins.</p>' : '') : `<p>${shared ? 'No one has started yet. Anyone with the link can review, and each reviewer adds their name.' : 'Share the round first.'}</p>`) + (shared && rv.length && sentN < rv.length ? nxt('Wait for everyone to send, or start reviewing what’s in so far.') : '')
-    : n === 4 ? (nIn ? `<p>Client answers only count once you’ve reviewed and locked them in. Step through each sign with feedback, one at a time.</p><div class="cka"><button class="btn sm pri" id="flFb">${C.walk === 'fb' ? 'Continue review' : 'Start review'} →</button>${easy > 1 ? `<button class="btn sm" id="flAll" data-tip="Lock in every sign where the reviewers agree. Disagreements, comments and new positions stay for review">Lock in all that agree (${easy})</button>` : ''}</div><button class="tlink fllist" data-box="sort">View all as a list</button>` : `<p>${clientIn ? 'All client feedback has been reviewed.' : 'Client feedback appears here once reviewers start answering.'}</p>`)
-    : `<p>${chg ? `${nOf(chg, 'sign')} need${chg === 1 ? 's' : ''} a change. Make the changes on the plan, then start the next round to check them again.` : c.wait ? `${c.wait} sign${c.wait === 1 ? ' hasn’t' : 's haven’t'} been checked yet.` : 'Everything is checked.'}</p><div class="cka">${chg ? `<button class="btn sm" data-cf="chg">Show the ${chg === 1 ? 'sign' : 'signs'} to change</button>` : ''}<button class="btn sm${chg || c.wait ? '' : ' pri'}" id="flNext" data-tip="A new round with every sign that isn’t approved yet">Start the next round</button></div>`;
-  return `<ol class="ckflow">${[1, 2, 3, 4, 5].map(n => { const sv = st(n); return `<li class="${n === open ? 'open' : ''} ${sv}${n === cur ? ' now' : ''}"><button class="flh" data-flow="${n}" aria-expanded="${n === open}"><i>${sv === 'done' ? CHIP_T : n}</i><span class="t">${T[n]}${n === 1 ? '<em>Optional</em>' : ''}</span><span class="s">${esc(sum[n])}</span></button>${n === open ? `<div class="flb">${body(n)}</div>` : ''}</li>`; }).join('')}</ol>
-    ${shared && open !== 2 ? linkBox(false) : ''}
-    <div class="ckbt"><button class="${C.box === 'hist' ? 'on' : ''}" data-box="hist" data-tip="Everything that’s happened in this round, from Daymark and the client">History</button></div>`;
+  const stat = t => `<p class="flst">${t}</p>`, tx = t => `<p class="fltx">${t}</p>`, act = t => `<div class="flac">${t}</div>`, more = (...l) => { l = l.filter(Boolean); return l.length ? `<div class="flmore">${l.join('')}</div>` : ''; };
+  const recLink = `<button class="tlink" data-flrec>Record answers from a meeting</button>`;
+  const recRow = C.flRecOpen ? `<div class="flrec2"><select class="rsrc" id="flvia" aria-label="Where the answers came from">${TKVIA.filter(x => x[0] !== 'portal' && x[0] !== 'check').map(([v, l]) => `<option value="${v}"${(C.via || 'meeting') === v ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm" id="flRec">Record answers</button></div>` : '';
+  const body = n => n === 1 ? stat(`${c.ok + c.chg} of ${c.n} checked · optional`) + tx('Check each sign yourselves before it goes to the client. Your answers stay internal.') + act(`<button class="btn sm" id="flChk">${c.ok + c.chg ? 'Keep checking' : 'Start checking'}</button>`)
+    : n === 2 ? (shared
+      ? stat('Shared ' + esc(nzDate(r.sentAt))) + `<div class="fllk"><input class="fllt" readonly value="${esc(link)}" aria-label="Client link"><button class="btn sm ${copied ? 'okc' : 'pri'}" data-copylink>${copied ? '✓ Copied' : 'Copy link'}</button></div>` + tx('Send this link to the client. Anyone with it can review, and you get an email when someone sends their review.') + more('<button class="tlink" data-prevc>Preview as client</button>', recLink) + recRow
+      : stat(rec ? 'Recorded by Daymark' : 'Not shared yet') + tx(`Locks in the ${nOf(rSigns(r).length, 'sign')} in this round and copies a link to send to the client.`) + act('<button class="btn sm pri" id="shareR">Share and copy link</button>') + more('<button class="tlink" data-prevc>Preview as client</button>', recLink) + recRow)
+    : n === 3 ? (rv.length ? stat(`${nOf(rv.length, 'reviewer')} · ${sentN} sent`) + `<div class="flrv">${rv.map(p => `<div class="ckpp"><span class="nm"><b>${esc(p.name)}</b>${p.role ? `<small>${esc(p.role)}</small>` : ''}</span><span class="st" data-tip="${p.sentAt ? esc(p.name) + ' sent their answers on ' + esc(nzDate(p.sentAt)) : esc(p.name) + ' has checked ' + p.n + ' of ' + p.of + ' signs and hasn’t sent yet'}">${p.sentAt ? '<i class="okt"></i>Sent ' + esc(nzDate(p.sentAt)) : `<span class="mono">${p.n}/${p.of}</span> checked`}</span><button class="rvx" data-rvx="${p.pk}" data-tip="Remove ${esc(p.name)}’s answers from this round" aria-label="Remove ${esc(p.name)}’s answers">×</button>${rv.length > 1 ? `<button class="ldr${r.lead === p.pk ? ' on' : ''}" data-lead="${p.pk}" data-tip="${r.lead === p.pk ? esc(p.name) + ' has the final say. Click to take it off' : 'Give ' + esc(p.name) + ' the final say. When reviewers disagree, their answer counts'}">${r.lead === p.pk ? 'Final say' : 'Give final say'}</button>` : ''}</div>`).join('')}</div>` + (rv.length > 1 ? tx('When reviewers disagree, the person with final say wins.') : '')
+      : stat(shared ? 'Waiting on the client' : 'Not shared yet') + tx(shared ? 'No one has started yet. Each reviewer adds their name when they open the link.' : 'Share the round first, in step 2.'))
+    : n === 4 ? (nIn ? stat(`${nIn} to review`) + tx('Client answers only count once you’ve reviewed and locked them in. Go through each sign with feedback, one at a time.') + act(`<button class="btn sm pri" id="flFb">${C.walk === 'fb' ? 'Continue review' : 'Start review'} →</button>${easy > 1 ? `<button class="btn sm" id="flAll">Lock in all that agree (${easy})</button>` : ''}`) + more('<button class="tlink" data-box="sort">View all as a list</button>')
+      : stat(clientIn ? 'All settled' : 'Nothing yet') + tx(clientIn ? 'All client feedback has been reviewed.' : 'Client feedback shows up here once reviewers start answering.'))
+    : stat(chg ? nOf(chg, 'sign') + ' to change' : c.wait ? c.wait + ' not checked' : 'Everything checked') + tx(chg ? `Make the changes on the plan, then start the next round to check them again.` : c.wait ? `${c.wait} sign${c.wait === 1 ? ' hasn’t' : 's haven’t'} been checked yet.` : 'Everything is checked.') + act(`${chg ? `<button class="btn sm" data-cf="chg">Show the ${chg === 1 ? 'sign' : 'signs'} to change</button>` : ''}<button class="btn sm${chg || c.wait ? '' : ' pri'}" id="flNext">Start the next round</button>`);
+  return `<ol class="ckflow fl2">${[1, 2, 3, 4, 5].map(n => { const sv = st(n); return `<li class="${n === open ? 'open' : ''} ${sv}${n === cur ? ' now' : ''}"><button class="flh" data-flow="${n}" aria-expanded="${n === open}"><i>${sv === 'done' ? CHIP_T : n}</i><span class="t">${T[n]}</span><svg class="flcv" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>${n === open ? `<div class="flb">${body(n)}</div>` : ''}</li>`; }).join('')}</ol>
+    <div class="flhist"><button class="tlink${C.box === 'hist' ? ' on' : ''}" data-box="hist">History of this round</button></div>`;
 }
 const TKVIA = [['portal', 'Client portal'], ['email', 'Email'], ['meeting', 'Meeting'], ['phone', 'Phone call'], ['pdf', 'Marked-up PDF'], ['check', 'Our own check']];
 function tkCard(r, s, o) {
@@ -889,7 +894,34 @@ function wkPhaseLine(s) {
 function wkPhaseChip(s) {
   if (!wkHasPh() || s.cadd) return '';
   const p = phases().find(x => x.id === phOf(s)); if (!p) return '';
+  /* the client gets the same quiet pill, back at the top of the card (Vic, Dec 23); it opens "when is this sign needed?" */
+  if (S.client) return `<button class="wchip ph" data-phask="${p.id}" data-phsign="${s.id}" title="When this sign goes in"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 4.5h5M5.5 8h5M9 11.5h4.5"/></svg>${esc(wkPhLabel(p))}<span>${p.due ? 'Installed by ' + esc(nzDate(p.due)) : 'Date to come'}</span></button><button class="wphsl" data-phask="${p.id}" data-phsign="${s.id}">Needed sooner or later?</button>`;
   return `<button class="wchip ph" data-gophase="${p.id}" title="See this phase"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2.5 4.5h5M5.5 8h5M9 11.5h4.5"/></svg>${esc(phNum(p.id))}<span>${p.due ? 'Install by ' + esc(nzDate(p.due)) : 'Date to come'}</span></button>`;
+}
+/* the client's view of a sign's phase (Vic, Dec 23): its own box on the card, saying which phase, what that phase is,
+   when it's installed and opens, with one clear button to ask for it sooner or later */
+function wkPhDesc(p) {
+  if (p.desc && p.desc.trim()) return p.desc.trim();
+  const inIt = [...new Set([...S.signs.values()].filter(x => x.t && !x.del && !x.cadd && phOf(x) === p.id).map(x => x.t))].map(typeOf).filter(Boolean).map(t => pluralName(t.name));
+  return inIt.length ? 'Includes ' + (inIt.length > 1 ? inIt.slice(0, -1).join(', ') + ' and ' + inIt[inIt.length - 1] : inIt[0]) + ' signs.' : '';
+}
+function wkPhLabel(p) {
+  const L = phases(), k = L.findIndex(x => x.id === p.id), ord = ordPh(k + 1); if (p.name && p.name.trim().toLowerCase() !== ord.toLowerCase()) return ord + ': ' + p.name;
+  const inIt = [...new Set([...S.signs.values()].filter(x => x.t && !x.del && !x.cadd && phOf(x) === p.id).map(x => x.t))].map(typeOf).filter(Boolean).map(t => pluralName(t.name));
+  return inIt.length ? ord + ': ' + inIt.slice(0, 2).join(', ') + (inIt.length > 2 ? ' and more' : '') : ord;
+}
+function wkPhaseBox(s) {
+  return ''; /* replaced by the pill at the top of the card (Vic, Dec 23) */
+  if (!wkHasPh() || s.cadd) return '';
+  const p = phases().find(x => x.id === phOf(s)); if (!p) return '';
+  const dates = [p.due ? 'Installed by ' + nzDate(p.due) : 'Install date to come', p.open ? 'Opens ' + nzDate(p.open) : ''].filter(Boolean).join(' · ');
+  /* order, then name, then a small description, so "1st phase" always comes with what it is (Vic, Dec 23).
+     If the phase has no name of its own, what's in it says what it is */
+  const L = phases(), k = L.findIndex(x => x.id === p.id), ord = ordPh(k + 1); const own = p.name && p.name.trim().toLowerCase() !== ord.toLowerCase();
+  const inIt = [...new Set([...S.signs.values()].filter(x => x.t && !x.del && !x.cadd && phOf(x) === p.id).map(x => x.t))].map(typeOf).filter(Boolean).map(t => pluralName(t.name));
+  const name = own ? p.name : inIt.length ? inIt.slice(0, 3).join(', ') + (inIt.length > 3 ? ' and more' : '') : 'Name to come';
+  return `<div class="wbx wphbox"><div class="wl2">${esc(ord)}</div><p class="wphn">${esc(name)}</p>${p.desc ? `<p class="wphd">${esc(p.desc)}</p>` : ''}<p class="wphdt">${esc(dates)}</p>
+    <button class="wbtn sm wphb2" data-phask="${p.id}" data-phsign="${s.id}">Needed sooner or later?</button></div>`;
 }
 const wkViewTabs = () => wkHasPh() ? `<div class="wvtabs" role="tablist"><button role="tab" data-wall="" aria-selected="${C.wall !== 'ph'}">All signs</button><button role="tab" data-wall="ph" aria-selected="${C.wall === 'ph'}">Phases and dates</button></div>` : '';
 function wkPhStage(p, l) {
@@ -925,12 +957,12 @@ function wkPhases(r, list) {
     const sRow = x => { const c = wkCol(x), [k, lab] = stOf(x); return `<li class="wpsr${C.hover === x.id ? ' on' : ''}" data-phs="${x.id}" title="Show it on the plan"><span class="wpill xs" style="--pc:${c.c};--pt:${c.t}">${esc(code(x))}</span><span class="wpsn"><b>${x.what ? esc(x.what) : x.nc ? 'No wording' : x.copy ? esc(String(x.copy).replace(/\n+/g, ' / ')) : 'Text to come'}</b><small>${esc(wkPlace(x))}</small></span><span class="wpss ${k}">${lab}</span></li>`; };
     const grp = (key, pill, name, l) => { const op = C.phty && C.phty.has(p.id + '|' + key); return `<li class="wptg${op ? ' open' : ''}"><button class="wptr" data-phty="${p.id}|${key}" aria-expanded="${op}">${pill}<span class="wptn">${name}</span><span class="wptc mono">${l.length}</span><svg class="chev" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>${op ? `<ul class="wpsl">${l.slice().sort(byCode).map(sRow).join('')}</ul>` : ''}</li>`; };
     const rows = groups.map(g => { const c = wkCol(g.l[0]); return grp(g.t.letter, `<span class="wpill xs" style="--pc:${c.c};--pt:${c.t}">${esc(g.t.letter)}</span>`, esc(g.t.name || 'Sign'), g.l); }).join('') + (other ? grp('_', '<span class="wpill xs">–</span>', 'Other signs', l.filter(x => !x.t || !typeOf(x.t))) : '');
-    return `${steps}<div class="wl2 wpwh">What’s in it</div><ul class="wpty">${rows}</ul><p class="wphint">Signs in other phases are faded on the plan. Click a sign to find it.</p>`;
+    return `${steps}<div class="wl2 wpwh">What’s in it</div><ul class="wpty">${rows}</ul><p class="wphint">Signs in other phases are faded on the plan. Click a sign to find it.</p>${S.client ? `<div class="wphask"><div><b>Something in the wrong phase?</b><span>See every area and drag signs into the phase they should be in.</span></div><button class="wbtn sm" data-phask="${p.id}">Arrange the phases</button></div>` : ''}`;
   };
   return `<div class="wtop"><span class="wprog"><b>Phases</b><sup>${L.length}</sup></span><span class="wcount mono">${all.length} signs</span><button class="x" id="wx" aria-label="Close" title="Back to the start">×</button></div>${wkViewTabs()}
     <div class="wscroll"><div class="wph">${st}
       ${L.map(({ p, l }, i) => { const [k, lab] = wkPhStage(p, l); const op = p.id === C.phx; return `<section class="wpc${op ? ' open' : ''}">
-        <button class="wpch" data-phx="${p.id}" aria-expanded="${op}" title="${op ? 'Close' : 'Open'} this phase"><span class="wpnm"><b>${esc(phNum(p.id))}</b><small>${l.length} sign${l.length === 1 ? '' : 's'} · ${p.due ? 'install by ' + esc(nzDate(p.due)) : 'date to come'}</small>${p.desc ? `<em class="wpdesc">${esc(p.desc)}</em>` : ''}</span><span class="wpr"><span class="wtlb ${k}">${lab}</span><svg class="wpcv" viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></button>
+        <button class="wpch" data-phx="${p.id}" aria-expanded="${op}" title="${op ? 'Close' : 'Open'} this phase"><span class="wpnm"><b>${esc(wkPhLabel(p))}</b><small>${l.length} sign${l.length === 1 ? '' : 's'} · ${p.due ? 'install by ' + esc(nzDate(p.due)) : 'date to come'}</small>${wkPhDesc(p) ? `<em class="wpdesc">${esc(wkPhDesc(p))}</em>` : ''}</span><span class="wpr"><span class="wtlb ${k}">${lab}</span><svg class="wpcv" viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></button>
         ${op ? `<div class="wpcb">${body(p, l)}</div>` : ''}</section>`; }).join('')}
     </div></div>
     <div class="wnav"><button class="wnx" id="wtgo2">${ckCounts(r).ok + ckCounts(r).chg ? 'Carry on' : 'Start with the first'} →</button><button class="tlink mid" id="wtend2">Finish</button></div>`;
@@ -977,3 +1009,106 @@ function wkTour(i) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#wtour')) { C.tourOn = false; try { localStorage.setItem('wm-tour-' + S.pid, '1'); } catch (x) { } $('#wtour').remove(); } });
 
 
+
+
+/* ---------- clients suggest phase changes (Vic, Dec 23) ----------
+   Not part of the review: from any phase, or "Needed sooner or later?" on a sign card, the client picks signs and the
+   phase they should be in, or a date it's needed by, with a note. It comes to Daymark as a suggestion; nothing moves
+   until the team says so */
+function wkPhaseAsk(phId, signId) {
+  const r = clientRound(); const L = phases(); const from = L.find(p => p.id === phId); if (!r || !from) return;
+  const all = [...S.signs.values()].filter(x => x.t && !x.del && !x.cadd && phOf(x) === phId).sort(byCode);
+  const st = { sel: new Set(signId ? [signId] : []), to: (L.find(p => p.id !== phId) || {}).id || '', need: '', note: '' };
+  const { el, close } = modal('', { wide: true }); el.classList.add('wphm');
+  const draw = () => {
+    const grp = [...new Set(all.map(x => x.t))].map(t => ({ t: typeOf(t), l: all.filter(x => x.t === t) }));
+    el.innerHTML = `<button class="mx" data-close aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+      <h2>Suggest a change to ${esc(phNum(phId))}</h2><p class="wphml">Tick any signs that should be in a different phase and choose where they should go. Or just tell us when this needs to be done by. Daymark will look at it and come back to you.</p>
+      <div class="wphmg"><div class="wphmc"><div class="w2l">Signs in this phase</div><div class="wphms">${grp.map(g => `<div class="wphmt">${g.t ? tpillOf(g.t) : ''}<b>${esc(g.t ? pluralName(g.t.name) : 'Other signs')}</b><button class="tlink mid" data-phall="${g.t ? g.t.letter : ''}">${g.l.every(x => st.sel.has(x.id)) ? 'Untick all' : 'Tick all'}</button></div>${g.l.map(x => `<label class="wphmr${st.sel.has(x.id) ? ' on' : ''}"><input type="checkbox" data-phs="${x.id}"${st.sel.has(x.id) ? ' checked' : ''}><span class="wpill xs" style="--pc:${wkCol(x).c};--pt:${wkCol(x).t}">${esc(code(x))}</span><span class="nm">${esc(x.what || (x.copy ? String(x.copy).split('\n')[0] : 'Sign'))}</span><small>${esc(wkPlace(x))}</small></label>`).join('')}`).join('') || '<p class="mid">No signs in this phase.</p>'}</div></div>
+      <div class="wphmc wphmf"><label><span class="w2l">${st.sel.size ? `Move ${st.sel.size === 1 ? 'it' : 'them'} to` : 'Move ticked signs to'}</span><select class="fld" id="phto">${L.filter(p => p.id !== phId).map(p => `<option value="${p.id}"${p.id === st.to ? ' selected' : ''}>${esc(phNum(p.id))}</option>`).join('')}<option value=""${!st.to ? ' selected' : ''}>Leave them where they are</option></select></label>
+        <label><span class="w2l">Needed by <i>optional</i></span><input class="fld" type="date" id="phneed" value="${esc(st.need)}"></label>
+        <label><span class="w2l">Anything else <i>optional</i></span><textarea class="fld" id="phnote" rows="3" placeholder="eg. The changing village signs need to be up before the soft opening">${esc(st.note)}</textarea></label>
+        <p class="wpherr" id="pherr" aria-live="polite"></p>
+        <div class="mfoot"><button class="btn" data-close>Cancel</button><button class="btn pri" id="phgo">Send to Daymark</button></div></div></div>`;
+    $$('[data-phs]', el).forEach(i => i.onchange = () => { i.checked ? st.sel.add(i.dataset.phs) : st.sel.delete(i.dataset.phs); keep(); draw(); });
+    $$('[data-phall]', el).forEach(b => b.onclick = e => { e.preventDefault(); const l = all.filter(x => (x.t || '') === b.dataset.phall); const on = !l.every(x => st.sel.has(x.id)); l.forEach(x => on ? st.sel.add(x.id) : st.sel.delete(x.id)); keep(); draw(); });
+    const keep = () => { const a = $('#phto', el), b = $('#phneed', el), c = $('#phnote', el); if (a) st.to = a.value; if (b) st.need = b.value; if (c) st.note = c.value; };
+    ['#phto', '#phneed', '#phnote'].forEach(q => { const x = $(q, el); if (x) { x.oninput = keep; x.onchange = keep; x.onkeydown = e => e.stopPropagation(); } });
+    $('#phgo', el).onclick = () => { keep(); const moving = st.sel.size && st.to;
+      if (!moving && !st.need && !st.note.trim()) { $('#pherr', el).textContent = 'Tick a sign and choose a phase, add a date, or write a note first.'; return; }
+      const ids = moving ? [...st.sel] : []; const codes = ids.map(id => code(S.signs.get(id))).join(', ');
+      const text = [moving ? `Move ${codes} from ${phNum(phId)} to ${phNum(st.to)}.` : '', st.need ? `Needed by ${nzDate(st.need)}.` : '', st.note.trim()].filter(Boolean).join(' ');
+      addComment({ round: r.id, kind: 'ph', ph: phId, to: moving ? st.to : '', ids, need: st.need || '', text });
+      close(); toast('Sent to Daymark. They’ll look at it and come back to you.'); render(); };
+  };
+  draw();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-phask]'); if (!b || !S.client) return; e.preventDefault(); e.stopPropagation(); if (b.dataset.phsign) wkPhaseSign(b.dataset.phsign); else wkPhaseArrange(b.dataset.phask); }, true);
+
+const wkX = '<button class="mx" data-close aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>';
+const wkPhTitle = p => { const L = phases(), k = L.findIndex(x => x.id === p.id), ord = ordPh(k + 1); return { ord, name: p.name && p.name.trim().toLowerCase() !== ord.toLowerCase() ? p.name : '' }; };
+const wkSignName = x => x.what || (x.copy ? String(x.copy).split('\n')[0] : (typeOf(x.t) || {}).name || 'Sign');
+const wkSendPh = (ids, from, to, need, note) => { const r = clientRound(); if (!r) return; const codes = ids.map(id => code(S.signs.get(id))).join(', ');
+  const text = [to ? `Move ${codes} from ${phNum(from)} to ${phNum(to)}.` : ids.length ? `${codes}:` : '', need ? `Needed by ${nzDate(need)}.` : '', (note || '').trim()].filter(Boolean).join(' ');
+  addComment({ round: r.id, kind: 'ph', ph: from, to: to || '', ids, need: need || '', text }); };
+
+/* one sign, from "Needed sooner or later?" (Vic, Dec 23): which phase should it be in, or when is it needed by, or a note.
+   It reaches Daymark as phasing feedback for that sign */
+function wkPhaseSign(sid) {
+  const x = S.signs.get(sid); if (!x) return; const cur = phOf(x); const L = phases(); const st = { to: '', need: '', note: '' };
+  const { el, close } = modal('', {}); el.classList.add('wphs');
+  const draw = () => {
+    el.innerHTML = `${wkX}<div class="wphs-h"><span class="wpill" style="--pc:${wkCol(x).c};--pt:${wkCol(x).t}">${esc(code(x))}</span><div><h2>When is this sign needed?</h2><p>${esc(wkSignName(x))} · ${esc(wkPlace(x))}</p></div></div>
+      <div class="w2l">Which phase should it be in?</div>
+      <div class="wphs-l">${L.map(p => { const t = wkPhTitle(p), now = p.id === cur, on = st.to === p.id || (!st.to && now);
+        return `<button class="wphs-o${on ? ' on' : ''}" data-phto="${p.id}"><i></i><span><b>${esc(wkPhLabel(p))}</b>${wkPhDesc(p) ? `<small>${esc(wkPhDesc(p))}</small>` : ''}<em>${p.due ? 'Installed by ' + esc(nzDate(p.due)) : 'Install date to come'}${p.open ? ' · Opens ' + esc(nzDate(p.open)) : ''}</em></span>${now ? '<u>Now</u>' : ''}</button>`; }).join('')}</div>
+      <div class="wphs-f"><label><span class="w2l">Or, needed by <i>optional</i></span><input class="fld" type="date" id="phneed" value="${esc(st.need)}"></label>
+      <label><span class="w2l">Anything about its timing <i>optional</i></span><textarea class="fld" id="phnote" rows="2" placeholder="eg. Needs to be up before the soft opening">${esc(st.note)}</textarea></label></div>
+      <p class="wpherr" id="pherr" aria-live="polite"></p>
+      <div class="mfoot"><button class="btn" data-close>Cancel</button><button class="btn pri" id="phgo">Send to Daymark</button></div>`;
+    $$('[data-phto]', el).forEach(b => b.onclick = () => { keep(); st.to = b.dataset.phto === cur ? '' : b.dataset.phto; draw(); });
+    const keep = () => { st.need = ($('#phneed', el) || {}).value || st.need; st.note = ($('#phnote', el) || {}).value ?? st.note; };
+    ['#phneed', '#phnote'].forEach(q => { const i = $(q, el); if (i) i.onkeydown = e => e.stopPropagation(); });
+    $('#phgo', el).onclick = () => { keep(); if (!st.to && !st.need && !st.note.trim()) { $('#pherr', el).textContent = 'Choose a phase, add a date, or write a note first.'; return; }
+      wkSendPh([sid], cur, st.to, st.need, st.note); close(); toast('Sent to Daymark as phasing feedback for ' + code(x) + '.'); render(); };
+  };
+  draw();
+}
+
+/* the whole picture (Vic, Dec 23): zones on the left, each opening to its signs; phases as buckets on the right.
+   Drag a zone or a sign into a phase, or tick and use Move to. Nothing changes until Send, and then it's a suggestion */
+function wkPhaseArrange(focusPh) {
+  const L = phases(); const all = [...S.signs.values()].filter(x => x.t && !x.del && !x.cadd);
+  const draft = new Map(); const ph = x => draft.get(x.id) || phOf(x); const sel = new Set(); const open = new Set(); let note = '';
+  const zones = []; plansSorted().forEach(pl => { zonesOn(pl.id).forEach(z => { const l = all.filter(x => x.plan === pl.id && inZone(x.x, x.y, z)).sort(byCode); if (l.length) zones.push({ k: z.id, name: z.name || 'Zone', sub: plansSorted().length > 1 ? pl.name : '', l }); }); });
+  const loose = all.filter(x => !zones.some(z => z.l.includes(x))).sort(byCode); if (loose.length) zones.push({ k: '-', name: 'Not in a zone', sub: '', l: loose });
+  const { el, close } = modal('', { wide: true }); el.classList.add('wpha');
+  let drag = null;
+  const draw = () => {
+    const moved = [...draft.entries()].filter(([id, p]) => p !== phOf(S.signs.get(id)));
+    el.innerHTML = `${wkX}<h2>Arrange the phases</h2><p class="wphml">Drag a whole area, or single signs, into the phase they should be in. Open an area to see its signs. Nothing changes until you send it, and Daymark will confirm.</p>
+      <div class="wpha-g"><div class="wpha-z"><div class="w2l">Areas</div>${zones.map(z => { const op = open.has(z.k); const phs = [...new Set(z.l.map(ph))];
+        return `<div class="wpha-zone${op ? ' open' : ''}"><div class="wpha-zh" draggable="true" data-dz="${z.k}"><button class="wpha-zt" data-zo="${z.k}" aria-expanded="${op}">${CHEV}<b>${esc(z.name)}</b>${z.sub ? `<small>${esc(z.sub)}</small>` : ''}</button><span class="wpha-zc">${nOf(z.l.length, 'sign')} · ${phs.length === 1 ? esc(wkPhTitle(L.find(p => p.id === phs[0]) || {}).ord || '') : 'mixed phases'}</span><span class="wpha-grip" aria-hidden="true">⠿</span></div>
+          ${op ? `<div class="wpha-sl">${z.l.map(x => `<div class="wpha-s${sel.has(x.id) ? ' on' : ''}${draft.has(x.id) && draft.get(x.id) !== phOf(x) ? ' mv' : ''}" draggable="true" data-ds="${x.id}"><input type="checkbox" data-sk="${x.id}"${sel.has(x.id) ? ' checked' : ''} aria-label="Select ${esc(code(x))}"><span class="wpill xs" style="--pc:${wkCol(x).c};--pt:${wkCol(x).t}">${esc(code(x))}</span><span class="nm">${esc(wkSignName(x))}</span><span class="wpha-sp">${esc(wkPhTitle(L.find(p => p.id === ph(x)) || {}).ord || '')}</span></div>`).join('')}</div>` : ''}</div>`; }).join('')}</div>
+      <div class="wpha-b"><div class="w2l">Phases</div>${L.map(p => { const t = wkPhTitle(p); const l = all.filter(x => ph(x) === p.id); const mv = l.filter(x => draft.has(x.id) && draft.get(x.id) !== phOf(x));
+        return `<div class="wpha-bk${focusPh === p.id ? ' focus' : ''}" data-bk="${p.id}"><div class="wpha-bh"><b>${esc(wkPhLabel(p))}</b><span>${nOf(l.length, 'sign')}${p.due ? ' · installed by ' + esc(nzDate(p.due)) : ''}</span></div>${wkPhDesc(p) ? `<p>${esc(wkPhDesc(p))}</p>` : ''}${mv.length ? `<div class="wpha-mv">Moving here: ${mv.map(x => `<span class="wpill xs" style="--pc:${wkCol(x).c};--pt:${wkCol(x).t}">${esc(code(x))}</span>`).join('')}</div>` : ''}<div class="wpha-drop">${sel.size ? `<button class="wbtn sm" data-mvto="${p.id}">Move ${sel.size} ticked here</button>` : 'Drop here'}</div></div>`; }).join('')}
+        <label class="wpha-n"><span class="w2l">Anything about timing <i>optional</i></span><textarea class="fld" id="phnote" rows="2" placeholder="eg. The changing village has to be finished before the soft opening">${esc(note)}</textarea></label></div></div>
+      <div class="mfoot"><span class="wpha-sum">${moved.length ? `${nOf(moved.length, 'sign')} to move` : 'Nothing moved yet'}</span>${moved.length ? '<button class="tlink mid" id="phreset">Start again</button>' : ''}<button class="btn" data-close>Cancel</button><button class="btn pri" id="phgo">Send to Daymark</button></div>`;
+    const nt = $('#phnote', el); nt.oninput = () => { note = nt.value; }; nt.onkeydown = e => e.stopPropagation();
+    $$('[data-zo]', el).forEach(b => b.onclick = () => { const k = b.dataset.zo; open.has(k) ? open.delete(k) : open.add(k); draw(); });
+    $$('[data-sk]', el).forEach(i => i.onchange = () => { i.checked ? sel.add(i.dataset.sk) : sel.delete(i.dataset.sk); draw(); });
+    $$('[data-mvto]', el).forEach(b => b.onclick = () => { sel.forEach(id => draft.set(id, b.dataset.mvto)); sel.clear(); draw(); });
+    $$('[data-dz]', el).forEach(h => { h.ondragstart = e => { drag = { z: h.dataset.dz }; try { e.dataTransfer.setData('text/plain', 'z'); } catch (x) { } }; h.ondragend = () => { drag = null; }; });
+    $$('[data-ds]', el).forEach(r => { r.ondragstart = e => { e.stopPropagation(); drag = { s: r.dataset.ds }; try { e.dataTransfer.setData('text/plain', 's'); } catch (x) { } }; r.ondragend = () => { drag = null; }; });
+    $$('[data-bk]', el).forEach(b => { b.ondragover = e => { if (!drag) return; e.preventDefault(); b.classList.add('over'); }; b.ondragleave = e => { if (!b.contains(e.relatedTarget)) b.classList.remove('over'); };
+      b.ondrop = e => { e.preventDefault(); if (!drag) return; const to = b.dataset.bk; const ids = drag.z ? zones.find(z => z.k === drag.z).l.map(x => x.id) : sel.has(drag.s) ? [...sel] : [drag.s]; ids.forEach(id => draft.set(id, to)); sel.clear(); drag = null; draw(); }; });
+    { const b = $('#phreset', el); if (b) b.onclick = () => { draft.clear(); draw(); }; }
+    $('#phgo', el).onclick = () => { const moved = [...draft.entries()].filter(([id, p]) => p !== phOf(S.signs.get(id)));
+      if (!moved.length && !note.trim()) { $('.wpha-sum', el).textContent = 'Move a sign or add a note first.'; return; }
+      const by = new Map(); moved.forEach(([id, to]) => { const k = phOf(S.signs.get(id)) + '>' + to; by.set(k, [...(by.get(k) || []), id]); });
+      [...by.entries()].forEach(([k, ids], n) => { const [from, to] = k.split('>'); wkSendPh(ids, from, to, '', n === 0 ? note : ''); });
+      if (!moved.length) wkSendPh([], focusPh || (L[0] || {}).id, '', '', note);
+      close(); toast('Sent to Daymark. They’ll look at it and come back to you.'); render(); };
+  };
+  draw();
+}

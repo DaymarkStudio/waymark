@@ -120,11 +120,11 @@ function openMover(to, keep) {
 /* work a phase's dates back from the opening (Vic, Dec 23): installed a set time before it, and with the sign writer
    for long enough before that. Both are asked each time, as every job and sign writer differs */
 async function workBack(id) {
-  const P = proj(); if (!P.opening) return; const p = phases().find(x => x.id === id); if (!p) return;
-  const v = await ask('Work back from the opening', [{ label: 'Installed how many weeks before the opening?', value: String(p.wbI ?? 1), type: 'number' }, { label: 'How many weeks does the sign writer need?', value: String(p.wbS ?? 4), type: 'number' }], 'Set the dates');
+  const P = proj(); const p = phases().find(x => x.id === id); if (!p) return; const base = p.open || P.opening; if (!base) return;
+  const v = await ask('Work back from the opening', [{ label: p.open ? 'Installed how many weeks before it opens (' + nzDate(p.open) + ')?' : 'Installed how many weeks before the opening?', value: String(p.wbI ?? 1), type: 'number' }, { label: 'How many weeks does the sign writer need?', value: String(p.wbS ?? 4), type: 'number' }], 'Set the dates');
   if (!v) return; const wi = Math.max(0, +v[0] || 0), ws = Math.max(0, +v[1] || 0);
   const iso = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  const op = new Date(P.opening + 'T00:00').getTime(); const due = op - wi * 7 * 864e5, art = due - ws * 7 * 864e5;
+  const op = new Date(base + 'T00:00').getTime(); const due = op - wi * 7 * 864e5, art = due - ws * 7 * 864e5;
   savePhases(phases().map(x => x.id === id ? { ...x, due: iso(due), art: iso(art), wbI: wi, wbS: ws } : x));
   toast(`${p.name}: to the sign writer by ${nzDate(art)}, installed by ${nzDate(due)}.`, () => undo());
 }

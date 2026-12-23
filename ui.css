@@ -5005,3 +5005,234 @@ img{object-position:center}
 .p2 .psub .prw.ps .opc{width:auto!important;height:auto!important;margin:0!important;justify-self:stretch!important;align-self:stretch!important;border-radius:0!important;border-top:0!important;border-right:0!important;border-bottom:0!important}
 .p2 .psub .prw.ps .opc{position:static!important;transform:none!important;right:auto!important;left:auto!important;top:auto!important;display:flex!important;align-items:center;justify-content:center}
 .p2 .psub .prw.ps .insth{white-space:nowrap;padding-left:4px!important;padding-right:4px!important}.p2 .psub .prw.ps .cellb{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* ---------- Production tables, fewer rows (Vic, Dec 23) ----------
+   No header rows: each sign type row is the header for its signs, its steps labelled under each circle.
+   The signs underneath explain themselves (height in mm, status, Installed, Add snag) */
+.p2 .p2sec>.prw.pt{border-top:1px solid var(--ink)}
+.p2 .p2sec>.prw.pt:first-of-type{border-top:1px solid var(--ink)!important}
+.p2 .p2sec>.prw.pt .pdg>.pc{flex-direction:column!important;gap:5px;padding:10px 2px!important}
+.p2 .p2sec>.prw.pt .pdg>.pc small{font:500 9.5px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mid);white-space:nowrap}
+.p2 .p2sec>.prw.pt .pdg>.pc.on small{color:var(--ink)}
+.p2 .p2sec>.prw.pt .tyn b{font-size:16px}
+.p2 .p2sec>.prw.pt{background:var(--paper)}
+.p2 .psub .prw.ps .inst span{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:13px;color:var(--mid)}
+.p2 .psub .prw.ps .inst{justify-content:flex-start;gap:7px}
+/* to-do: closed, with the next job showing on its line */
+.p2 .ptdohr{display:flex;align-items:center;gap:16px;padding-right:12px}
+.p2 .ptdohr .ptdoh{width:auto;flex:none}
+.p2 .ptdonx{flex:1;min-width:0;display:flex;align-items:center;gap:9px;border:0;background:none;padding:8px 10px;border-radius:8px;font:inherit;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer;text-align:left}
+.p2 .ptdonx:hover{background:var(--hover)}
+.p2 .ptdonx .mid{font-weight:400}
+.p2 .ptdonx>span:nth-child(3){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* closed phases show their description, so the list says what each phase is (Vic, Dec 23) */
+.p2 .p2ht .p2hdesc{font-style:normal;font-size:14px;line-height:1.5;color:var(--ink);margin-top:4px;max-width:760px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.p2 .psub .prw.ps .inst{padding:12px 8px!important;gap:6px;justify-content:center}.p2 .psub .prw.ps .inst span{font-size:12px;white-space:nowrap}
+
+/* clients suggesting phase changes (Vic, Dec 23) */
+.wphsug{display:inline-block;margin:6px 0 0 2px;font-size:12.5px;color:var(--mid)}
+.wphsug:hover{color:var(--ink)}
+.wphask{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;padding:14px 16px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
+.wphask b{display:block;font-size:14px;font-weight:600;margin-bottom:2px}
+.wphask span{font-size:13px;color:var(--mid);line-height:1.45}
+.wphask .wbtn{flex:none}
+.mbox.wphm{width:min(860px,94vw);max-height:88vh;display:flex;flex-direction:column}
+.wphm .wphml{margin:6px 0 18px;color:var(--mid);font-size:14.5px;line-height:1.5;max-width:620px}
+.wphm .wphmg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;min-height:0;flex:1}
+.wphm .wphmc{min-height:0;display:flex;flex-direction:column}
+.wphm .w2l{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mid);margin-bottom:8px;display:block}
+.wphm .w2l i{font-style:normal;text-transform:none;letter-spacing:0;font-family:var(--sans)}
+.wphm .wphms{overflow:auto;max-height:52vh;border-top:1px solid var(--rule)}
+.wphm .wphmt{display:flex;align-items:center;gap:10px;padding:14px 4px 6px;font-size:14px}
+.wphm .wphmt .tlink{margin-left:auto;font-size:12.5px}
+.wphm .wphmr{display:grid;grid-template-columns:18px auto minmax(0,1fr);column-gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid color-mix(in srgb,var(--rule) 60%,transparent);cursor:pointer;font-size:14px}
+.wphm .wphmr small{grid-column:3;color:var(--mid);font-size:12px}
+.wphm .wphmr.on{background:var(--hover)}
+.wphm .wphmf{gap:16px}
+.wphm .wphmf label{display:flex;flex-direction:column;gap:6px}
+.wphm .wphmf .fld{width:100%;box-sizing:border-box}
+.wphm .wpherr{margin:0;min-height:18px;font-size:13px;color:var(--red)}
+@media (max-width:720px){.wphm .wphmg{grid-template-columns:1fr}}
+.p2 .phreq{margin:0 28px 18px;border:1.5px solid var(--red);border-radius:10px;background:var(--paper);overflow:hidden}
+.p2 .phreqh{display:flex;align-items:center;gap:10px;padding:12px 16px;font:600 14px var(--sans);color:var(--red)}
+.p2 .phreqh b{font:500 12px var(--mono);color:var(--mid)}
+.p2 .phreqr{display:flex;align-items:center;gap:16px;padding:12px 16px;border-top:1px solid var(--rule)}
+.p2 .phreqt{flex:1;min-width:0}
+.p2 .phreqt p{margin:2px 0 0;font-size:14px;line-height:1.5}
+.p2 .phreqw{font-size:12px;color:var(--mid)}
+.p2 .phreqa{display:flex;gap:8px;flex:none}
+.p2 .phreqs{margin:6px 0 0;font-size:13px;color:var(--red);font-weight:500}
+
+/* ---------- programme: three kinds of deadline, each with its own mark (Vic, Dec 23) ----------
+   red tick + date above = artwork to the sign writer by (green once issued);
+   bar end + date = installed by; black flag + date below = when that part opens.
+   Key dates: done green, overdue red, coming up black */
+.p2 .p2art{width:4px!important;height:28px!important;background:var(--red)!important;border-radius:2px;transform:translate(-2px,-50%)!important;overflow:visible}
+.p2 .p2art b{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);font:600 10.5px var(--mono);color:var(--red);white-space:nowrap;letter-spacing:.02em}
+.p2 .p2art.done{background:#2e9e5b!important}.p2 .p2art.done b{color:#2e9e5b}
+.p2 .p2art.late{animation:none}
+.p2 .p2opn{position:absolute;top:50%;transform:translate(-1px,-2px);display:flex;align-items:flex-start;gap:4px;border:0;background:none;padding:0;color:var(--ink);cursor:pointer;z-index:3}
+.p2 .p2opn svg{flex:none}
+.p2 .p2opn b{font:600 10.5px var(--mono);white-space:nowrap;margin-top:15px;margin-left:-14px;letter-spacing:.02em}
+.p2 .p2opn::before{content:'';position:absolute;left:0;top:-14px;width:1.5px;height:28px;background:var(--ink)}
+.p2 .p2tl{min-height:76px}
+.p2 .p2tr{overflow:visible}
+.p2 .p2ms.done{background:#2e9e5b!important}
+.p2 .p2ms.late{background:var(--red)!important}
+.p2 .p2msr.done .p2msd{color:#2e9e5b}
+.p2 .p2msr.done .p2ck{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+.p2 .p2msr.done .p2msn{color:var(--mid)}
+.p2 .p2leg .lg.ar{background:var(--red)!important;width:4px!important;height:14px!important}
+.p2 .p2leg .lg.in{width:22px;height:8px;border:1.2px solid var(--ink);border-radius:4px;background:color-mix(in srgb,var(--ink) 14%,transparent);position:relative}
+.p2 .p2leg .lg.in::after{content:'';position:absolute;right:-1px;top:-4px;width:1.5px;height:14px;background:var(--ink)}
+.p2 .p2leg .lg.fl{width:9px;height:12px;border-left:1.5px solid var(--ink);position:relative;border-radius:0}
+.p2 .p2leg .lg.fl::after{content:'';position:absolute;left:0;top:0;width:8px;height:6px;background:var(--ink);clip-path:polygon(0 0,100% 0,70% 50%,100% 100%,0 100%)}
+.p2 .p2dt{font-weight:600}
+:root[data-theme=red] .p2 .p2art{background:#0B0B0B!important}:root[data-theme=red] .p2 .p2art b{color:#0B0B0B}
+/* install date sits above the bar's end, like the artwork date; the opening flag's date sits below, so close dates don't collide */
+.p2 .p2dt{transform:translate(-50%,-150%)!important;font:600 10.5px var(--mono)!important;letter-spacing:.02em;color:var(--ink)}
+.p2 .p2dt.late{color:var(--red)}
+.p2 .p2opn b{margin-top:16px;margin-left:-2px}
+/* the phase box on the client's sign card */
+.wbx.wphbox{border:1px solid var(--rule);background:var(--paper)}
+.wphbox .wphn{margin:0;font-size:16px;font-weight:600;line-height:1.35}
+.wphbox .wphd{margin:6px 0 0!important;font-size:14px;line-height:1.5;color:var(--ink)}
+.wphbox .wphdt{margin:8px 0 0!important;font-size:13px;color:var(--mid)}
+.wphbox .wphb2{margin-top:14px}
+/* client phase panel: descriptions are part of each phase, never hidden */
+.wpc .wpnm .wpdesc{display:block!important;color:var(--ink);font-size:13.5px}
+/* phase details: five facts on one even row; what's still to do lives in the to-do list below (Vic, Dec 23) */
+.p2 .p2sec>.p2meta{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0 32px!important}
+.p2 .p2meta dd{overflow-wrap:anywhere}
+@media (max-width:1100px){.p2 .p2sec>.p2meta{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px 28px!important}}
+/* step circles float with their labels: no lines between them (Vic, Dec 23) */
+.p2 .p2sec>.prw.pt .pdg>*,.p2 .p2sec>.pch.pt .pdg>*{border-left:0!important}
+.p2 .p2sec>.prw.pt>.pdg,.p2 .p2sec>.prw.pt>.tya{border-left:0!important}
+.p2 .psub .prw.ps .spfx2{font-size:13.5px;font-weight:500;color:var(--red)!important;text-decoration:none}
+.p2 .psub .prw.ps .spfx2:hover{text-decoration:underline;text-underline-offset:3px}
+.p2 .psub .prw.ps .spfx2.h{color:var(--mid)!important;font-weight:400}
+/* Show programme in red, so it's easy to find (Vic, Dec 23) */
+.p2 .p2tools .btn[data-fold="o:prog"]{color:var(--red);border-color:var(--red)}
+.p2 .p2tools .btn[data-fold="o:prog"]:hover{background:color-mix(in srgb,var(--red) 8%,transparent)}
+.p2 .p2tools .btn[data-fold="o:prog"].on{background:var(--red);color:#fff;border-color:var(--red)}
+.p2 .p2tools .btn[data-fold="o:prog"] .p2late{color:inherit}
+:root[data-theme=red] .p2 .p2tools .btn[data-fold="o:prog"]{color:#0B0B0B;border-color:#0B0B0B}:root[data-theme=red] .p2 .p2tools .btn[data-fold="o:prog"].on{background:#0B0B0B}
+.wphbox .wl2{color:var(--red)}
+.wphbox .wphn{font-size:16px}
+.wphbox .wphd{font-size:12.5px!important;line-height:1.45!important;color:var(--mid)!important;margin-top:4px!important}
+.wphbox .wphdt{font-size:12.5px!important;margin-top:8px!important}
+.wphbox .wphb2{height:34px;font-size:13px;padding:0 14px}
+:root[data-theme=red] .wphbox .wl2{color:#0B0B0B}
+
+/* one sign: when is it needed (Vic, Dec 23) */
+.mbox.wphs{width:min(560px,94vw);max-height:90vh;overflow:auto}
+.wphs .wphs-h{display:flex;align-items:flex-start;gap:14px;margin:0 0 22px}
+.wphs .wphs-h h2{margin:0 0 4px;font-size:24px}
+.wphs .wphs-h p{margin:0;color:var(--mid);font-size:14px}
+.wphs .w2l,.wpha .w2l{display:block;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mid);margin:0 0 10px}
+.wphs .w2l i,.wpha .w2l i{font-style:normal;text-transform:none;letter-spacing:0;font-family:var(--sans)}
+.wphs .wphs-l{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
+.wphs .wphs-o{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:start;width:100%;padding:14px 16px;border:1.5px solid var(--rule);border-radius:12px;background:var(--paper);text-align:left;font:inherit;cursor:pointer}
+.wphs .wphs-o:hover{border-color:var(--ink)}
+.wphs .wphs-o.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.wphs .wphs-o i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mid);margin-top:2px;box-sizing:border-box}
+.wphs .wphs-o.on i{border:5px solid var(--red)}
+.wphs .wphs-o b{display:block;font-size:15px;font-weight:600}
+.wphs .wphs-o small{display:block;font-size:12.5px;color:var(--mid);line-height:1.45;margin-top:3px}
+.wphs .wphs-o em{display:block;font-style:normal;font-size:12.5px;color:var(--mid);margin-top:4px}
+.wphs .wphs-o u{text-decoration:none;font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--mid);border:1px solid var(--rule);border-radius:4px;padding:3px 6px}
+.wphs .wphs-f{display:grid;grid-template-columns:1fr;gap:14px}
+.wphs .wphs-f label,.wpha .wpha-n{display:flex;flex-direction:column}
+.wphs .fld,.wpha .fld{width:100%;box-sizing:border-box}
+.wpherr{margin:10px 0 0;min-height:18px;font-size:13px;color:var(--red)}
+/* arrange the phases: areas on the left, phase buckets on the right */
+.mbox.wpha{width:min(1080px,96vw);height:min(86vh,860px);display:flex;flex-direction:column}
+.wpha .wphml{margin:6px 0 18px;color:var(--mid);font-size:14.5px;max-width:640px;line-height:1.5}
+.wpha .wpha-g{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
+.wpha .wpha-z,.wpha .wpha-b{min-height:0;overflow:auto;padding-right:4px}
+.wpha .wpha-zone{border:1px solid var(--rule);border-radius:10px;margin-bottom:8px;background:var(--paper)}
+.wpha .wpha-zh{display:flex;align-items:center;gap:10px;padding:4px 12px 4px 4px;cursor:grab}
+.wpha .wpha-zt{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:0;background:none;padding:10px 8px;font:inherit;text-align:left;cursor:pointer}
+.wpha .wpha-zt svg{width:11px;height:11px;transform:rotate(-90deg);transition:transform .15s;flex:none}
+.wpha .wpha-zone.open .wpha-zt svg{transform:none}
+.wpha .wpha-zt b{font-size:14.5px;font-weight:600}
+.wpha .wpha-zt small{color:var(--mid);font-size:12.5px}
+.wpha .wpha-zc{font-size:12.5px;color:var(--mid);white-space:nowrap}
+.wpha .wpha-grip{color:var(--mid);opacity:.6}
+.wpha .wpha-sl{border-top:1px solid var(--rule);padding:4px 8px 8px}
+.wpha .wpha-s{display:grid;grid-template-columns:18px auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-radius:8px;cursor:grab;font-size:14px}
+.wpha .wpha-s:hover,.wpha .wpha-s.on{background:var(--hover)}
+.wpha .wpha-s.mv .wpha-sp{color:var(--red);font-weight:600}
+.wpha .wpha-sp{font-size:12px;color:var(--mid);white-space:nowrap}
+.wpha .wpha-s .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wpha .wpha-bk{border:1.5px solid var(--rule);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:var(--paper);transition:border-color .12s,background .12s}
+.wpha .wpha-bk.focus{border-color:var(--ink)}
+.wpha .wpha-bk.over{border-color:var(--red);background:color-mix(in srgb,var(--red) 6%,var(--paper))}
+.wpha .wpha-bh b{display:block;font-size:15px;font-weight:600}
+.wpha .wpha-bh span{font-size:12.5px;color:var(--mid)}
+.wpha .wpha-bk p{margin:6px 0 0;font-size:12.5px;color:var(--mid);line-height:1.45}
+.wpha .wpha-mv{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--red);font-weight:500}
+.wpha .wpha-drop{margin-top:10px;padding:10px;border:1.5px dashed var(--rule);border-radius:8px;text-align:center;font-size:12.5px;color:var(--mid)}
+.wpha .wpha-bk.over .wpha-drop{border-color:var(--red);color:var(--red)}
+.wpha .wpha-n{margin-top:6px}
+.wpha .mfoot{display:flex;align-items:center;gap:12px;margin-top:16px}
+.wpha .wpha-sum{flex:1;font-size:14px;color:var(--mid)}
+@media (max-width:760px){.wpha .wpha-g{grid-template-columns:1fr}}
+/* client phase pill, back at the top of the card (Vic, Dec 23): quiet, black outline, no red */
+.wchips .wphsl{border:0;background:none;padding:0 2px;font:inherit;font-size:12.5px;color:var(--mid);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule);cursor:pointer;align-self:center}
+.wchips .wphsl:hover{color:var(--ink);text-decoration-color:currentColor}
+.wphs .wphs-h .wpill,.wpha .wpill{box-shadow:none!important;outline:0!important;animation:none!important}
+.wphs .wphs-h h2{white-space:nowrap}
+.wphs .wphs-h{align-items:center}
+.mbox.wphs{width:min(600px,94vw)!important;max-width:none!important}
+.wphs .wphs-h{padding-right:28px}
+.wphs .wphs-h h2{font-size:24px;white-space:normal}
+.wpha .wpha-zone,.wpha .wpha-bk{box-sizing:border-box}
+/* the client link, under Share with client when that step is closed (Vic, Dec 23) */
+#cintro .ckflow .flsub{display:flex;gap:18px;margin:-4px 0 0;padding:0 0 12px 40px}
+#cintro .ckflow .flsub .tlink{font-size:13px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule)}
+#cintro .ckflow .flsub .tlink:hover{text-decoration-color:currentColor}
+/* "Needed sooner or later?" as fine print under the phase pill (Vic, Dec 23) */
+.wchips .wphsl{order:9;flex-basis:100%;text-align:left;font-size:11.5px;color:var(--mid);padding:0 0 0 2px;margin-top:-2px;align-self:auto}
+.wchips .wphdesc{order:8;flex-basis:100%;margin:2px 0 0 2px;font-size:12px;line-height:1.45;color:var(--mid);max-width:440px}
+.w3 .w3lead{font-size:17px;line-height:1.55;max-width:500px}
+.wchips .wchip.flag{order:10}
+.wchips .wphdesc+.wphsl{margin-top:0}
+/* client phase pill and its link, a step smaller (Vic, Dec 23) */
+.wchips .wchip.ph[data-phask]{font-size:11.5px!important;padding:4px 12px 4px 10px!important;column-gap:7px!important;min-height:0!important;border-radius:12px!important}
+.wchips .wchip.ph[data-phask] svg{width:10px;height:10px}
+.wchips .wchip.ph[data-phask] span{font-size:11px}
+.wchips .wphsl{font-size:11px!important;margin-top:0}
+/* review steps, rebuilt (Vic, Dec 23): closed = number and name only; open = status, one line, actions, small links */
+#cintro .ckflow.fl2 li.now:not(.open) .flh{background:none!important;margin:0!important;padding:14px 0!important;width:100%!important;border-radius:0}
+#cintro .ckflow.fl2 .flh{grid-template-columns:28px minmax(0,1fr) 12px!important;gap:12px;padding:14px 0!important}
+#cintro .ckflow.fl2 .flh .t{font-size:14.5px;font-weight:500}
+#cintro .ckflow.fl2 li.open .flh .t{font-weight:600}
+#cintro .ckflow.fl2 li.now:not(.open) .flh .t{font-weight:500}
+#cintro .ckflow.fl2 .flcv{color:var(--mid);transition:transform .15s}
+#cintro .ckflow.fl2 li.open .flcv{transform:rotate(180deg)}
+#cintro .ckflow.fl2 .flh:hover .t{text-decoration:none}
+#cintro .ckflow.fl2 .flh:hover .flcv{color:var(--ink)}
+#cintro .ckflow.fl2 li.open .flb{padding:2px 0 24px 40px}
+#cintro .ckflow.fl2 .flst{margin:0 0 8px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mid)}
+#cintro .ckflow.fl2 li.now .flst{color:var(--red)}
+#cintro .ckflow.fl2 .fltx{margin:0 0 18px;font-size:13.5px;line-height:1.55;color:var(--ink);max-width:360px}
+#cintro .ckflow.fl2 .flac{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#cintro .ckflow.fl2 .flac:last-child{margin-bottom:0}
+#cintro .ckflow.fl2 .flmore{display:flex;flex-wrap:wrap;gap:6px 20px}
+#cintro .ckflow.fl2 .flmore .tlink,#cintro .flhist .tlink{font-size:13px;font-weight:500;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule);padding:0}
+#cintro .ckflow.fl2 .flmore .tlink:hover,#cintro .flhist .tlink:hover{text-decoration-color:currentColor}
+#cintro .ckflow.fl2 .fllk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 12px}
+#cintro .ckflow.fl2 .fllk .fllt{height:36px;box-sizing:border-box;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);font:12.5px var(--mono);color:var(--ink);min-width:0}
+#cintro .ckflow.fl2 .fllk .btn{height:36px}
+#cintro .ckflow.fl2 .flrec2{display:flex;gap:8px;margin-top:14px}
+#cintro .ckflow.fl2 .flrec2 .rsrc{flex:1;min-width:0}
+#cintro .ckflow.fl2 .flrv{margin:0 0 14px}
+#cintro .flhist{padding:16px 0 4px}
+:root[data-theme=red] #cintro .ckflow.fl2 li.now .flst{color:#0B0B0B}
+#cintro .ckflow.fl2 .fltx:last-child{margin-bottom:0}
+#cintro .ckflow.fl2 .flmore .tlink,#cintro .flhist .tlink{text-decoration:underline!important;text-decoration-color:var(--rule)!important}
+#cintro .ckflow.fl2 .flmore .tlink:hover,#cintro .flhist .tlink:hover{text-decoration-color:currentColor!important}
+/* no underlines on these small links (Vic, Dec 23) */
+.wchips .wphsl,#cintro .ckflow.fl2 .flmore .tlink,#cintro .flhist .tlink{text-decoration:none!important}
+.wchips .wphsl:hover{color:var(--ink)}
