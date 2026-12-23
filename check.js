@@ -171,6 +171,8 @@ function renderCheck() {
       <aside class="float" id="insp"></aside></section>`;
     if (C.pv) C.pv.destroy();
     C.pv = new PlanView($('#stage'), pv => { const rr = ckRound(); if (!rr) return ''; let s = marksSvg(pv, C.plan, { noNotes: true });
+      /* signs that cover a run or an area show it here too, under their pins (Vic, Dec 23) */
+      s += rSigns(rr).filter(x => x.plan === C.plan && x.span).map(x => spanSvg(pv, x.span, wkSpanCol(x), C.sel === x.id, !S.client && C.zf && (zoneOf(x) || {}).id !== C.zf)).join('');
       let topSel = '';
       for (const x of rSigns(rr)) if (x.plan === C.plan) { const k = ckState(rr, x), d = decOf(rr, x.id) || {}; const one = (q, i) => pinSvg(pv, q, { k: i, hl: C.sel === x.id, sc: C.sel === x.id ? 1.2 : 1, hover: C.hover === x.id, bad: k === 'chg', ok: k === 'ok' && (cliHas(rr, x, 'loc') || cliHas(rr, x, 'copy')), okDm: k === 'ok' && !(cliHas(rr, x, 'loc') || cliHas(rr, x, 'copy')), dim: !S.client && C.zf && (zoneOf(x) || {}).id !== C.zf }); { const g = one(x, (x.more || []).length ? -1 : null) + (x.more || []).map((m, i) => one({ ...x, x: m[0], y: m[1] }, i)).join(''); if (C.sel === x.id) topSel = g; else s += g; } if (d.pos && !d.posDone) { const gp = C.gdrag && C.gdrag.id === x.id ? C.gdrag.pos : d.pos; s += moveGhost(pv, x, gp, S.client ? 'New position' : 'Client: ' + code(x)) + `<circle data-ghost="${x.id}" cx="${pv.sx(gp[0])}" cy="${pv.sy(gp[1])}" r="16" fill="transparent" style="cursor:move"><title>Drag to adjust the new position</title></circle>`; } }
       s += topSel;
@@ -384,6 +386,7 @@ function renderWalk() {
       <div class="float whint" id="whint"></div><div class="float wtip" id="wtip"></div><div class="wmasc" id="wmasc"></div><div class="float wkey" id="wkey"><span><i class="k cur"></i>Selected</span><span><i class="wbd ok">${CHIP_T}</i>Done</span><span><i class="wbd chg">!</i>Change asked</span><span><i class="wbd tbc">?</i>TBC</span></div><div class="float wtabs" id="wtabs"></div><aside class="float wcard" id="wcard"></aside><div class="wscrim" id="wscrim"></div></div>`;
     C.pv = new PlanView($('#stage'), pv => { const rr = clientRound(); if (!rr) return ''; let out = marksSvg(pv, C.plan, { noNotes: true, clientNotes: true }); const focus = C.wmode === 'sign' ? C.sel : null;
       const mine = rSigns(rr).filter(x => x.plan === C.plan); let top = '';
+      out += mine.filter(x => x.span).map(x => spanSvg(pv, x.span, wkSpanCol(x), x.id === focus, (C.wmode === 'plan' && C.wall === 'ph' && C.phx && phOf(x) !== C.phx) || (C.wmode === 'sign' && focus && x.id !== focus))).join('');
       for (const x of mine) { const d = decOf(rr, x.id), st = ckState(rr, x); const g = pinSvg(pv, x, { bad: false, soft: C.wmode === 'sign' && x.id !== focus, dim: C.wmode === 'plan' && C.wall === 'ph' && C.phx && phOf(x) !== C.phx, hl: x.id === focus || (C.wall === 'ph' && C.wmode === 'plan' && x.id === C.hover), sc: x.id === focus ? 1.2 : 1, okInk: st === 'ok', chg: st === 'chg', tbc: st === 'wait' && wkUnsure(rr, x) }); if (x.id === focus) top = g; else out += g; if (d && d.pos && !d.posDone) { const pos = C.npd && C.npd.id === x.id ? C.npd.pos : d.pos; out += moveGhost(pv, x, pos, 'New position') + `<circle data-npos="${x.id}" cx="${pv.sx(pos[0])}" cy="${pv.sy(pos[1])}" r="16" fill="transparent" style="cursor:grab;pointer-events:all"><title>Drag to move the new position</title></circle>`; } }
       /* in Phases and dates, the open phase's signs that aren't in this review show too, so every sign can be found (Vic, Dec 22) */
       if (C.wmode === 'plan' && C.wall === 'ph' && C.phx) { const inR = new Set(mine.map(x => x.id)); for (const x of S.signs.values()) if (x.plan === C.plan && x.t && !x.cadd && !inR.has(x.id) && phOf(x) === C.phx) out += pinSvg(pv, x, { bad: false, hl: x.id === C.hover }); }
@@ -586,7 +589,7 @@ function wkCard(r, s, list) {
     const nx = nq ? `<button class="wnx${has(f) ? '' : ' wnx-q'}" data-wq="${nq[0]}">Next →</button>` : `<button class="wnx${has(f) ? '' : ' wnx-q'}" id="wnext2">${nextL} →</button>`;
     return `<div class="wqf">${prev}${nx}</div>`; };
   const clr = f => has(f) ? `<button class="tlink wclr2" data-wclr="${f}">Clear answer</button>` : '';
-  const body = f => f === 'loc' ? '<p class="wqhelp">The sign sits at the small dot under its code on the plan.</p>' + seg('loc', [['ok', 'Yes'], ['chg', 'No'], ['tbc', 'TBC']])
+  const body = f => f === 'loc' ? `<p class="wqhelp">${s.span && s.span.pts && s.span.pts.length > 1 ? (s.span.k === 'area' ? 'This sign covers the shaded area on the plan.' : 'This sign runs along the marked line on the plan.') : 'The sign sits at the small dot under its code on the plan.'}</p>` + seg('loc', [['ok', 'Yes'], ['chg', 'No'], ['tbc', 'TBC']])
       + (k.loc === 'chg' ? (d.pos && !d.posDone
           ? `<div class="wfo2 done"><span class="wfo2t"><i class="wbd ok">${CHIP_T}</i>New position marked. Drag it on the plan to adjust.</span><span class="wfo2a"><button class="tlink" id="wmv">Move</button><button class="tlink" id="wmvx">Remove</button></span></div>`
           : C.pick ? `<div class="wfo2 live"><span class="wfo2t"><i class="wdotp"></i>Click the plan where it should go.</span><span class="wfo2a"><button class="tlink" id="wpx2">Cancel</button></span></div>`
@@ -786,6 +789,7 @@ function wkBindNew(r, s, list) {
 
 /* a client round as a process, step by step: check, share (or record a meeting), client reviews, go through their feedback,
    wrap up. The step you're on is open with its one main action (Vic, Dec 22) */
+const wkSpanCol = x => (typeof signCol === 'function' && signCol(x)) || typeCol(typeOf(x.t)) || '#0B0B0B';
 function ckFlow(r, c, SL, shared) {
   /* a client round as five numbered steps (Vic, Dec 23): closed, each is just its number and name.
      Open, one step at a time: where it's at, one line on what to do, the main action, then anything else in small links */
