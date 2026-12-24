@@ -307,7 +307,8 @@ function unlinkSign(id) { const s = S.signs.get(id); if (!s || !s.link) return; 
   if (s.t) f.n = takeNum(s.t, s.alt || ''); patchSign(id, f, 'Made separate from ' + was); const rest = [...S.signs.values()].filter(o => o.link === s.link && !o.del && o.id !== id);
   if (rest.length === 1) put('signs', { ...rest[0], link: '' }); return S.signs.get(id); }
 const linkedOf = s => s && s.link ? [...S.signs.values()].filter(o => o.link === s.link && o.id !== s.id && !o.del) : [];
-function patchSign(id, f, note) { const s = S.signs.get(id); if (!s) return; const mv = (f.x != null && f.x !== s.x) || (f.y != null && f.y !== s.y); const r = put('signs', { ...s, ...f, hist: note ? hist(s, note, mv ? { from: [s.x, s.y] } : null) : s.hist });
+const CORIG_KEYS = ['copy', 'copyB', 'nc', 'gfx', 'dir', 'tr', 'trLang', 'cby', 'cwho', 'ccr', 'ccAt'];
+function patchSign(id, f, note) { const s = S.signs.get(id); if (!s) return; /* the first time a client changes a sign in a round, keep what it said before, so Daymark can undo all of it (Vic, Dec 24) */ if (S.client && typeof clientRound === 'function') { const rr = clientRound(); if (rr && !((s.corig || {})[rr.id])) { const o = {}; for (const k of CORIG_KEYS) o[k] = s[k] === undefined ? null : s[k]; f = { ...f, corig: { ...(s.corig || {}), [rr.id]: o } }; } } const mv = (f.x != null && f.x !== s.x) || (f.y != null && f.y !== s.y); const r = put('signs', { ...s, ...f, hist: note ? hist(s, note, mv ? { from: [s.x, s.y] } : null) : s.hist });
   if (s.link && !UNDO.busy) { const sh = {}; LINKED.forEach(k => { if (k in f) sh[k] = f[k]; }); if (Object.keys(sh).length) linkedOf(s).forEach(o => put('signs', { ...o, ...sh })); }
   return r; }
 /* place another copy of a sign: a new linked sign beside it, with its own number */

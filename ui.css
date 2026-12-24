@@ -5520,3 +5520,10 @@ body:has(#insp .tkdock) #zoompill{top:16px!important;bottom:auto!important}
 @media (min-width:761px) and (max-width:1536px){.whint{max-width:calc(100vw - 740px)!important}}
 .cl-lbl{border:0!important;padding:0!important;height:auto!important}
 @media (min-width:761px) and (max-width:1200px){#wkey{display:none!important}} /* no room for the key beside the question card on small screens (Vic, Dec 24) */
+/* clear the client's input: two clear choices (Vic, Dec 24) */
+.clrq{display:flex;flex-direction:column;gap:8px;margin:16px 0 4px}
+.clrq label{display:grid;grid-template-columns:18px 1fr;gap:12px;align-items:start;padding:14px 16px;border:1.5px solid var(--rule);border-radius:12px;cursor:pointer}
+.clrq label:has(input:checked){border-color:var(--ink)}
+.clrq input{margin:2px 0 0;accent-color:var(--ink)}
+.clrq b{display:block;font-size:15px;font-weight:600}
+.clrq small{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:var(--mid)}
