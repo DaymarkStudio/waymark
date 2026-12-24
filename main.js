@@ -136,7 +136,7 @@ addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y' && S.pid && !S.client) { e.preventDefault(); redo(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (!S.pid) { if (e.key.toLowerCase() === 'n') { e.preventDefault(); H.adding = true; renderHome(); $('#npn').focus(); } return; }
-  if (S.client) { if (e.key === 'Escape') { C.sel = null; renderClient(); } return; }
+  if (S.client) { if (e.key === 'Escape' && typeof C !== 'undefined' && C.wmode !== 'sign') { C.sel = null; renderClient(); } return; } /* Escape never throws a client out of the sign they're on (Vic, Dec 24) */
   if (e.key === '?') return shortcuts();
   if (/^[1-5]$/.test(e.key)) return setStage(STAGES[+e.key - 1][0]);
   if ((e.key === 't' || e.key === 'T') && S.stage !== 'plan') return toggleTheme();
@@ -183,5 +183,6 @@ function exitPreview() { location.hash = 'project-' + S.pid + '/review'; }
     if (!el.dataset.tip) return; hide(); cur = el; timer = setTimeout(() => cur === el && el.isConnected && show(el), Date.now() - lastHide < 400 ? 60 : 450);
   }, true);
   document.addEventListener('pointerout', e => { if (cur && (!e.relatedTarget || !cur.contains(e.relatedTarget))) hide(); }, true);
+  /* a tip whose button has gone (the page redrew) goes too (Vic, Dec 24) */ setInterval(() => { if (cur && !cur.isConnected) hide(); else if (!cur && tip && tip.classList.contains('on')) tip.classList.remove('on'); }, 400);
   ['pointerdown', 'keydown', 'wheel'].forEach(k => document.addEventListener(k, hide, true)); addEventListener('scroll', hide, true); addEventListener('blur', hide);
 })();

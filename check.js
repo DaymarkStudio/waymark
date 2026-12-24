@@ -8,7 +8,7 @@
    Client copy goes straight into the sign (the old wording stays in its history). Client-added signs carry cadd: round id. */
 const CHIP_T = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 const isTeamRound = r => r && r.kind === 'team';
-const ckOf = (r, s) => { if (!S.client && r && !isTeamRound(r)) return ckDm(r, s); const d = (r && decOf(r, s.id)) || {}; const old = d.d === 'approve' && !d.loc && !d.copy; return { ...d, loc: d.loc || (old ? 'ok' : ''), copy: s.nc ? 'ok' : d.copy || (old ? 'ok' : '') }; };
+const ckOf = (r, s) => { if (!S.client && r && !isTeamRound(r)) return ckDm(r, s); /* a client only ever counts their own answers, never Daymark's internal review (Vic, Dec 24) */ const d = (r && (S.client ? myDec(r, s.id) : decOf(r, s.id))) || {}; const old = d.d === 'approve' && !d.loc && !d.copy; return { ...d, loc: d.loc || (old ? 'ok' : ''), copy: s.nc ? 'ok' : d.copy || (old ? 'ok' : '') }; };
 const ckState = (r, s) => { const k = ckOf(r, s); return k.loc === 'chg' || k.copy === 'chg' || k.other === 'chg' ? 'chg' : k.loc === 'ok' && k.copy === 'ok' ? 'ok' : 'wait'; };
 function setCk(r, s, field, val) {
   const before = decOf(r, s.id) || {}; const mine = myDec(r, s.id);
@@ -122,7 +122,9 @@ function ckBox(r, SL) {
 }
 const ckMine = (r, s) => { if (!usesAnswers(r)) return ckOf(r, s); const d = myDec(r, s.id); return { ...d, loc: d.loc || '', copy: s.nc ? 'ok' : d.copy || '' }; };
 const ckRound = () => S.client ? clientRound() : S.rounds.get(RV.sel);
-function ckCounts(r) { const l = rSigns(r); const st = l.map(s => ckState(r, s)); return { n: l.length, ok: st.filter(x => x === 'ok').length, chg: st.filter(x => x === 'chg').length, wait: st.filter(x => x === 'wait').length }; }
+/* checked means every question has an answer, TBC included. Ticked off (Yes) is a different thing (Vic, Dec 24) */
+const ckSeen = (r, s) => { const k = ckOf(r, s); return !!k.loc && (s.nc || !!k.copy); };
+function ckCounts(r) { const l = rSigns(r); const st = l.map(s => ckState(r, s)); const seen = l.filter(s => ckSeen(r, s)).length; return { seen, unseen: l.length - seen, n: l.length, ok: st.filter(x => x === 'ok').length, chg: st.filter(x => x === 'chg').length, wait: st.filter(x => x === 'wait').length }; }
 /* things the client sent back that Daymark still has to sort */
 const ckTodo = (r, s) => { const d = decOf(r, s.id) || {}; return (d.pos && !d.posDone ? 1 : 0) + (s.cadd && !s.t ? 1 : 0) + (typeof openFb === 'function' ? openFb(s.id) : 0); };
 
@@ -187,7 +189,7 @@ function renderCheck() {
       for (const x of rSigns(rr)) if (x.plan === C.plan) { const k = ckState(rr, x), d = decOf(rr, x.id) || {}; const one = (q, i) => pinSvg(pv, q, { k: i, hl: C.sel === x.id, sc: C.sel === x.id ? 1.2 : 1, hover: C.hover === x.id, bad: k === 'chg', ok: k === 'ok' && (cliHas(rr, x, 'loc') || cliHas(rr, x, 'copy')), okDm: k === 'ok' && !(cliHas(rr, x, 'loc') || cliHas(rr, x, 'copy')), dim: !S.client && C.zf && (zoneOf(x) || {}).id !== C.zf }); { const g = one(x, (x.more || []).length ? -1 : null) + (x.more || []).map((m, i) => one({ ...x, x: m[0], y: m[1] }, i)).join(''); if (C.sel === x.id) topSel = g; else s += g; } if (d.pos && !d.posDone) { const gp = C.gdrag && C.gdrag.id === x.id ? C.gdrag.pos : d.pos; s += moveGhost(pv, x, gp, S.client ? 'New position' : 'Client: ' + code(x)) + `<circle data-ghost="${x.id}" cx="${pv.sx(gp[0])}" cy="${pv.sy(gp[1])}" r="16" fill="transparent" style="cursor:move"><title>Drag to adjust the new position</title></circle>`; } }
       s += topSel;
       $('#czv') && ($('#czv').textContent = Math.round(pv.V.z / pv.target().z * 100) + '%'); return s; });
-    C.pv.inset = { l: C.plTuck ? 64 : 452, r: 16, t: 68, b: 68 };
+    C.pv.inset = { l: C.plTuck ? 64 : (innerWidth <= 1536 ? 392 : 452), r: 16, t: 68, b: 68 };
     const st = $('#stage');
     st.addEventListener('wheel', e => { if (e.target.closest('#insp,#plist,.menu')) return; C.pv.wheel(e); }, { passive: false });
     let drag = null;
@@ -225,8 +227,8 @@ function renderCheck() {
        <button class="ckr" id="ckr" data-opener data-tip="Switch to another round, rename this one, or start a new one"><b>${esc(r.name)}</b>${CHEV}</button>
        ${tr ? `<div class="ckbt"><button class="${C.box === 'hist' ? 'on' : ''}" data-box="hist" data-tip="Everything that’s happened in this round">History</button></div>` : ckFlow(r, c, SL, shared)}`
     : (() => { const c1 = ckCounts(r); const done = !c1.wait; return `${aboutBtn('client')}<h2>Check your signs</h2><ol class="cksteps"><li class="${done ? 'dn' : 'on'}"><b>1</b>Check each sign’s location and copy</li><li class="${done && !r.submittedAt ? 'on' : r.submittedAt ? 'dn' : ''}"><b>2</b>Send your review to Daymark</li></ol>${done ? '' : `${c1.ok || c1.chg ? '' : '<p class="ckhint">Start here. We’ll take you through each sign, one at a time.</p>'}<button class="btn red ckstart${C.sel ? '' : ' go'}" id="ckstart">${c1.ok || c1.chg ? 'Keep going' : 'Start checking'} →<span class="mono">${c1.n - c1.wait + 1} of ${c1.n}</span></button>`}`; })();
-  if (!team) $('#cintro').innerHTML += `<div class="rstat"><span><b>${c.ok}</b> checked</span><span class="${c.chg ? 'c' : ''}"><b>${c.chg}</b> ${c.chg === 1 ? 'change' : 'changes'}</span><span><b>${c.wait}</b> to check</span></div><div class="rprog"><i class="ok" style="flex:${c.ok}"></i><i class="ch" style="flex:${c.chg}"></i><i class="wt" style="flex:${c.wait}"></i></div>`;
-  if (team && tr) { const pct = c.n ? Math.round((c.ok + c.chg) / c.n * 100) : 0;
+  if (!team) $('#cintro').innerHTML += `<div class="rstat"><span><b>${c.seen}</b> checked</span><span class="${c.chg ? 'c' : ''}"><b>${c.chg}</b> ${c.chg === 1 ? 'change' : 'changes'}</span><span><b>${c.wait}</b> to check</span></div><div class="rprog"><i class="ok" style="flex:${c.ok}"></i><i class="ch" style="flex:${c.chg}"></i><i class="wt" style="flex:${c.wait}"></i></div>`;
+  if (team && tr) { const pct = c.n ? Math.round((c.seen) / c.n * 100) : 0;
     $('#cintro').innerHTML += sec('Progress', `<span data-tip="Signs checked or marked for a change, out of every sign in this round">${pct}%</span>`, `<div class="rprog"><i class="ok" style="flex:${c.ok}"></i><i class="ch" style="flex:${c.chg}"></i><i class="wt" style="flex:${c.wait}"></i></div><div class="rstat"><span><b>${c.ok}</b> checked</span><span class="${c.chg ? 'c' : ''}"><b>${c.chg}</b> ${c.chg === 1 ? 'change' : 'changes'}</span><span><b>${c.wait}</b> to check</span></div>`); }
   if (team && !tr) { const tally = {}; BACK.forEach(([k]) => tally[k] = 0); list.forEach(s => backOf(r, s).forEach(k => tally[k]++)); const any = BACK.some(([k]) => tally[k]);
      }
@@ -253,8 +255,8 @@ function renderCheck() {
   if (C.cf) $('#ctree').innerHTML = `<div class="ckf">Showing ${esc((BACK.find(x => x[0] === C.cf) || [])[1] || '')} from the client<button class="tlink" id="ckfx">Show all</button></div>` + $('#ctree').innerHTML;
 
   /* foot */
-  if (team) $('#cfoot').innerHTML = c.wait ? `<button class="tlink" id="apAll" data-tip="Answers Yes to location and content on every sign that hasn’t been answered yet. You can undo it">Tick yes on the rest (${c.wait})</button>` : `<div class="cdone">${c.chg ? nOf(c.chg, 'change') + ' to make, then start the next round.' : tr ? 'Every sign checked. Ready to share.' : 'Every sign approved.'}</div>`;
-  else $('#cfoot').innerHTML = (c.n && c.ok === c.n) ? '<div class="cdone">Every sign is checked. Thank you.</div>' : r.submittedAt ? `<div class="cdone">Sent to Daymark ${esc(nzDate(r.submittedAt))}. You can still make changes.</div>` : `<button class="btn${c.wait ? '' : ' red'}" id="csub">Send my review to Daymark</button>${c.wait && (c.ok || c.chg) ? `<button class="tlink" id="apAll" title="Ticks location and copy on every sign you haven’t checked yet">Everything else is right (${c.wait})</button>` : ''}`;
+  if (team) $('#cfoot').innerHTML = c.unseen ? `<button class="tlink" id="apAll" data-tip="Answers Yes to location and content on every sign that hasn’t been answered yet. You can undo it">Tick yes on the rest (${c.unseen})</button>` : `<div class="cdone">${c.chg ? nOf(c.chg, 'change') + ' to make, then start the next round.' : tr ? 'Every sign checked. Ready to share.' : 'Every sign approved.'}</div>`;
+  else $('#cfoot').innerHTML = (c.n && c.seen === c.n) ? '<div class="cdone">Every sign is checked. Thank you.</div>' : r.submittedAt ? `<div class="cdone">Sent to Daymark ${esc(nzDate(r.submittedAt))}. You can still make changes.</div>` : `<button class="btn${c.wait ? '' : ' red'}" id="csub">Send my review to Daymark</button>${c.wait && (c.ok || c.chg) ? `<button class="tlink" id="apAll" title="Ticks location and copy on every sign you haven’t checked yet">Everything else is right (${c.wait})</button>` : ''}`;
 
   /* bindings */
   /* right-click a sign in the list: take back Daymark's or the client's answers, or mark it not needed */
@@ -295,15 +297,15 @@ function renderCheck() {
   $$('[data-copylink]').forEach(b => b.onclick = () => { copyText(clientLink()); C.copiedAt = Date.now(); toast('Client link copied.' + linkNote()); render(); setTimeout(() => render(), 4100); });
   $$('.fllt').forEach(i => i.onclick = () => i.select());
   $$('[data-prevc]').forEach(b => b.onclick = () => { location.hash = 'review-' + S.pid; });
-  const aa = $('#apAll'); if (aa) aa.onclick = () => { const w = rSigns(r).filter(s => ckState(ckRound(), s) === 'wait'); w.forEach(s => { const k = ckOf(ckRound(), s); if (k.loc !== 'ok') setCk(ckRound(), s, 'loc', 'ok'); if (!s.nc && ckOf(ckRound(), s).copy !== 'ok') setCk(ckRound(), S.signs.get(s.id), 'copy', 'ok'); }); toast(nOf(w.length, 'sign') + ' ticked.', () => undo()); };
-  const csb = $('#csub'); if (csb) csb.onclick = async () => { if (c.wait && !await confirmBox('Send your review?', nOf(c.wait, 'sign') + ' still ' + (c.wait === 1 ? 'isn’t' : 'aren’t') + ' checked. You can come back and finish later.', 'Send review')) return; if (S.client) sendMyAnswers(); else put('rounds', { ...ckRound(), submittedAt: now() }); toast('Sent to Daymark. Thank you.'); };
-  C.pv.inset = { l: C.plTuck ? 64 : 452, r: C.sel ? 452 : 16, t: 16, b: C.sel && C.walk && innerWidth > 760 ? (C.tkDockH || 280) + 40 : 68 }; /* keep the sign clear of the questions (Vic, Dec 24) */ st.classList.toggle('io', !!C.sel); if (C.plTuck === undefined) { try { C.plTuck = !!localStorage.getItem('wm-pltuck'); } catch (e) { C.plTuck = false; } } st.classList.toggle('tuck', !!C.plTuck); { const b = $('#pltuck'); if (b) { b.setAttribute('aria-label', C.plTuck ? 'Show the review panel' : 'Hide the review panel'); b.title = C.plTuck ? 'Show the review panel' : 'Hide the review panel'; } }
+  const aa = $('#apAll'); if (aa) aa.onclick = () => { /* only fills questions with no answer; a TBC or No stays as it is (Vic, Dec 24) */ const w = rSigns(r).filter(s => !ckSeen(ckRound(), s)); w.forEach(s => { const k = ckOf(ckRound(), s); if (!k.loc) setCk(ckRound(), s, 'loc', 'ok'); if (!s.nc && !ckOf(ckRound(), s).copy) setCk(ckRound(), S.signs.get(s.id), 'copy', 'ok'); }); toast(nOf(w.length, 'sign') + ' ticked.', () => undo()); };
+  const csb = $('#csub'); if (csb) csb.onclick = async () => { if (c.unseen && !await confirmBox('Send your review?', nOf(c.unseen, 'sign') + ' still ' + (c.unseen === 1 ? 'isn’t' : 'aren’t') + ' checked. You can come back and finish later.', 'Send review')) return; if (S.client) sendMyAnswers(); else put('rounds', { ...ckRound(), submittedAt: now() }); toast('Sent to Daymark. Thank you.'); };
+  C.pv.inset = { l: C.plTuck ? 64 : (innerWidth <= 1536 ? 392 : 452), r: C.sel ? (innerWidth <= 1536 ? 392 : 452) : 16, t: 16, b: C.sel && C.walk && innerWidth > 760 ? Math.min((C.tkDockH || 280) + 40, Math.max(68, innerHeight - 320)) : 68 }; /* keep the sign clear of the questions (Vic, Dec 24) */ st.classList.toggle('io', !!C.sel); if (C.plTuck === undefined) { try { C.plTuck = !!localStorage.getItem('wm-pltuck'); } catch (e) { C.plTuck = false; } } st.classList.toggle('tuck', !!C.plTuck); { const b = $('#pltuck'); if (b) { b.setAttribute('aria-label', C.plTuck ? 'Show the review panel' : 'Hide the review panel'); b.title = C.plTuck ? 'Show the review panel' : 'Hide the review panel'; } }
   ckCard(r); C.pv.draw(); autoAbout();
 }
 
 /* the sign card: location, then everything the sign says, then its size. No spec */
 function ckCard(r) {
-  const el = $('#insp'); const s = C.sel && S.signs.get(C.sel); el.classList.toggle('open', !!s); if (!s) { el.dataset.sid = ''; return; }
+  const el = $('#insp'); const s = C.sel && S.signs.get(C.sel); el.classList.toggle('open', !!s); if (!s) { el.dataset.sid = ''; el.innerHTML = ''; return; } /* empty it, or a leftover card stays on screen (Vic, Dec 24) */
   const team = !S.client; const t = typeOf(s.t), a = altOf(s), z = zoneOf(s), k = team ? ckTeam(r, s) : ckOf(r, s), d = decOf(r, s.id) || {};
   const coms = [...S.comments.values()].filter(x => x.sign === s.id && (x.round === r.id || !x.done) && (team || !x.note)).sort((x, y) => x.at - y.at);
   const ev = ckSize(signDims(s)); const sp = effSpec(s); const size = Object.keys(sp).find(x => /size/i.test(x));
@@ -356,7 +358,7 @@ function ckCard(r) {
 
 renderReview = renderCheck;
 renderClient = renderCheck;
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (C.pick || C.add) && (S.client || S.stage === 'review')) { C.pick = null; C.add = null; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (C.pick || C.add) && (S.client || S.stage === 'review')) { e.stopPropagation(); C.pick = null; C.add = null; render(); } });
 
 /* ---------- the client's review, as a walk through the building (Vic, Dec 22) ----------
    Built for someone who isn't a designer. One sign at a time, in walking order: what it looks like, what it says,
@@ -377,7 +379,7 @@ function wkGo(s) {
 }
 function wkZoomTo(s) { if (!s || !C.pv || s.plan !== C.plan) return; const t = C.pv.target(); const I = C.pv.inset || { l: 0, r: 0, t: 0, b: 0 }; const z = Math.min(40, t.z * 3.5); C.pv.glide({ z, x: I.l + (C.pv.W - I.l - I.r) / 2 - s.x * z, y: I.t + (C.pv.H - I.t - I.b) / 2 - s.y * z }); }
 function wkFocus() { const s = C.sel && S.signs.get(C.sel); if (!s || !C.pv || s.plan !== C.plan) return; const t = C.pv.target(); /* close in on each sign (Vic, Dec 22): near enough to see it and its closest few neighbours, between 2x and 6x the whole-plan view */
-  const I0 = C.pv.inset || { l: 0, r: 0, t: 0, b: 0 }, vw = C.pv.W - I0.l - I0.r, vh = C.pv.H - I0.t - I0.b;
+  const I0 = C.pv.inset || { l: 0, r: 0, t: 0, b: 0 }, vw = Math.max(200, C.pv.W - I0.l - I0.r), vh = Math.max(160, C.pv.H - I0.t - I0.b);
   const ds = rSigns(clientRound()).filter(o => o.plan === s.plan && o.id !== s.id).map(o => Math.hypot(o.x - s.x, o.y - s.y)).sort((a, b) => a - b); const dn = ds[Math.min(1, ds.length - 1)];
   /* closer in on arrival (Vic, Dec 23): the sign and its nearest neighbour or two, between 3x and 10x the whole-plan view */
   const z = Math.min(40, Math.max(t.z * 3, Math.min(t.z * 10, dn ? Math.min(vw, vh) / (2 * dn) : t.z * 5))); const I = C.pv.inset; C.pv.glide({ z, x: I.l + (C.pv.W - I.l - I.r) / 2 - s.x * z, y: I.t + (C.pv.H - I.t - I.b) / 2 - s.y * z }); }
@@ -418,7 +420,7 @@ function renderWalk() {
     $('#wzi').onclick = () => C.pv.zoomBy(1.4); $('#wzo').onclick = () => C.pv.zoomBy(1 / 1.4); $('#wzf').onclick = () => C.pv.fit(true);
   }
   const walk = $('#walk'); walk.dataset.mode = C.wmode; walk.classList.toggle('picking', !!(C.pick || C.wadd));
-  C.pv.inset = C.wmode === 'sign' ? (innerWidth <= 760 ? { l: 8, r: 8, t: 56, b: Math.round(innerHeight * .6) } : { l: 24, r: 552, t: 70, b: (C.dockH || 360) + 40 }) : C.wmode === 'plan' ? (innerWidth <= 760 ? { l: 8, r: 8, t: 56, b: Math.round(innerHeight * .6) } : { l: 24, r: 552, t: 70, b: 84 }) : { l: 24, r: 24, t: 24, b: 24 };
+  C.pv.inset = C.wmode === 'sign' ? (innerWidth <= 760 ? { l: 8, r: 8, t: 56, b: Math.round(innerHeight * .6) } : { l: 24, r: (innerWidth <= 1536 ? 360 : 420) + 32, t: 70, b: Math.min((C.dockH || 360) + 40, Math.max(68, innerHeight - 70 - 260)) }) : C.wmode === 'plan' ? (innerWidth <= 760 ? { l: 8, r: 8, t: 56, b: Math.round(innerHeight * .6) } : { l: 24, r: (innerWidth <= 1536 ? 360 : 420) + 32, t: 70, b: 84 }) : { l: 24, r: 24, t: 24, b: 24 };
   /* the plan: the current sign's, or the first */
   const cur = C.wmode === 'sign' && S.signs.get(C.sel); const want = cur ? cur.plan : (C.wkTab || (C.plan && list.some(s => s.plan === C.plan) ? C.plan : (list[0] || {}).plan)); C.wkTab = null;
   if (C.wmode !== C.wkMode) { if (C.wmode !== 'sign' && C.wkMode) setTimeout(() => C.pv && C.pv.fit(true), 0); C.wkMode = C.wmode; if (C.wmode !== 'sign') C.wkSel = null; }
@@ -429,7 +431,7 @@ function renderWalk() {
   const px = $('#wpx'); if (px) px.onclick = () => { C.pick = null; C.wadd = false; C.masc = null; render(); };
   wkMascot();
   /* the overview: the whole plan, every sign. Click one to check it */
-  const tip = $('#wtip'); tip.classList.toggle('on', C.wmode === 'plan'); tip.innerHTML = C.wmode === 'plan' ? `<span><b>Click any sign to check it.</b></span><button class="wbtn pri sm" id="wtgo">${c.ok + c.chg ? 'Carry on' : 'Start with the first'} →</button><button class="tlink mid" id="wtend">Finish</button>` : '';
+  const tip = $('#wtip'); tip.classList.toggle('on', C.wmode === 'plan'); tip.innerHTML = C.wmode === 'plan' ? `<span><b>Click any sign to check it.</b></span><button class="wbtn pri sm" id="wtgo">${c.seen ? 'Carry on' : 'Start with the first'} →</button><button class="tlink mid" id="wtend">Finish</button>` : '';
   if (C.wmode === 'plan') { $('#wtgo').onclick = () => wkGo(list.find(s => ckState(r, s) === 'wait') || list[0]); $('#wtend').onclick = () => { C.wmode = 'end'; render(); }; }
   const pls = plansSorted().filter(pl => list.some(s => s.plan === pl.id)); const tabs = $('#wtabs'); const hasPh = wkHasPh() && phases().length > 0;
   tabs.classList.toggle('on', (pls.length > 1 || hasPh) && (C.wmode === 'plan' || C.wmode === 'sign'));
@@ -452,9 +454,9 @@ function renderWalk() {
       C.qKey = key;
       /* the red pill slides from the last question to this one (Vic, Dec 23) */
       const ln = card.querySelector('.wqline'), pill = ln && ln.querySelector('.wqpill'), onb = ln && ln.querySelector('button.on');
-      if (pill && onb) { const to = { l: onb.offsetLeft, w: onb.offsetWidth }; const from = C.qPill || to; pill.style.transition = 'none'; pill.style.left = from.l + 'px'; pill.style.width = from.w + 'px'; void pill.offsetWidth; pill.style.transition = ''; pill.style.left = to.l + 'px'; pill.style.width = to.w + 'px'; C.qPill = to; } } card.dataset.sid = (cur && cur.id) || '';
+      if (pill && onb) { const to = { l: onb.offsetLeft, w: onb.offsetWidth }; pill.style.top = onb.offsetTop + 'px'; pill.style.height = onb.offsetHeight + 'px'; const from = C.qPill || to; pill.style.transition = 'none'; pill.style.left = from.l + 'px'; pill.style.width = from.w + 'px'; void pill.offsetWidth; pill.style.transition = ''; pill.style.left = to.l + 'px'; pill.style.width = to.w + 'px'; C.qPill = to; } } card.dataset.sid = (cur && cur.id) || '';
     /* the questions sit beside the card; keep the plan's signs clear of them (Vic, Dec 23) */
-    { const dk = card.querySelector('.wdock'); if (dk && innerWidth > 760) { const h = dk.offsetHeight; if (Math.abs(h - (C.dockH || 0)) > 8) { C.dockH = h; C.pv.inset = { ...C.pv.inset, b: h + 40 }; } } } const sc1 = card.querySelector('.wscroll'); if (sc1 && keep) sc1.scrollTop = keep; wkBindCard(r, cur, list); }
+    { const dk = card.querySelector('.wdock'); if (dk && innerWidth > 760) { const h = dk.offsetHeight; if (Math.abs(h - (C.dockH || 0)) > 8) { C.dockH = h; C.pv.inset = { ...C.pv.inset, b: Math.min(h + 40, Math.max(68, (C.pv.H || innerHeight) - (C.pv.inset.t || 0) - 260)) }; } } } const sc1 = card.querySelector('.wscroll'); if (sc1 && keep) sc1.scrollTop = keep; wkBindCard(r, cur, list); }
   C.pv.draw();
   if (C.wmode === 'sign' && !C.tourOn && !$('#wtour')) { let seen = 0; try { seen = localStorage.getItem('wm-tour-' + S.pid); } catch (e) { } if (!seen) setTimeout(() => wkTour(0), 700); }
 }
@@ -533,23 +535,25 @@ function bindConvo(r, s) {
 }
 function wkOthers(r, s) {
   if (!S.client) return '';
-  const d = decOf(r, s.id) || {}; const vs = (d.voices || []).filter(v => !wkIsMe(v.pk) && (v.loc || v.copy || v.fb || v.other));
+  const d = decOf(r, s.id) || {}; const vs = (d.voices || []).filter(v => !v.team && !String(v.pk).startsWith('_') && !wkIsMe(v.pk) && (v.loc || v.copy || v.fb || v.other)); /* other client reviewers only, never Daymark's internal answers (Vic, Dec 24) */
   if (!vs.length) return '';
-  return `<div class="wothers"><div class="wl2">${d.split ? 'Others answered differently' : 'Others said'}</div>${vs.map(v => `<div class="wvo"><b>${esc(v.name)}</b>${v.role ? `<small>${esc(v.role)}</small>` : ''}<span class="wvbs">${voiceBits(v, s)}</span></div>`).join('')}</div>`;
+  const split = ['loc', 'copy'].some(f => new Set(vs.map(v => v[f]).filter(x => x === 'ok' || x === 'chg' || x === 'tbc')).size > 1);
+  return `<div class="wothers"><div class="wl2">${split ? 'Others answered differently' : 'Others said'}</div>${vs.map(v => `<div class="wvo"><b>${esc(v.name)}</b>${v.role ? `<small>${esc(v.role)}</small>` : ''}<span class="wvbs">${voiceBits(v, s)}</span></div>`).join('')}</div>`;
 }
-function wkAlsoRev(r) { const w = whoAmI(); const rv = reviewers(r).filter(x => !w || x.pk !== w.pk); return rv.length ? `<div class="w2o"><div class="w2l">Also reviewing</div>${rv.map(x => `<div class="w2or"><span><b>${esc(x.name)}</b>${x.role ? `<small>${esc(x.role)}</small>` : ''}</span><span class="w2os${x.sentAt ? ' sent' : ''}">${x.sentAt ? 'Sent' : x.n + ' of ' + x.of + ' checked'}</span></div>`).join('')}<p class="w2s">You’ll see their answers on each sign. Agree, disagree or fill in the gaps.</p></div>` : ''; }
+function wkAlsoRev(r) { const w = whoAmI(); const rv = reviewers(r).filter(x => !w || x.pk !== w.pk); return rv.length ? `<div class="w2o w2o2"><div class="w2l">Also reviewing</div>${rv.map(x => `<div class="w2or2"><span class="w2nm"><b>${esc(x.name)}</b>${x.role ? `<small>${esc(x.role)}</small>` : ''}</span><span class="w2os${x.sentAt ? ' sent' : ''}">${x.sentAt ? 'Sent' : x.n + ' of ' + x.of + ' checked'}</span></div>`).join('')}<p class="w2s">You’ll see their answers on each sign.</p></div>` : ''; }
 function wkWhoOnly(w) {
-  if (w && !C.whoEdit) return `<div class="w2who"><div class="w2l">You’re reviewing as</div><div class="w2me"><i class="w2av">${esc((w.name.trim()[0] || '?').toUpperCase())}</i><span><b>${esc(w.name)}</b>${w.role ? `<small>${esc(w.role)}</small>` : ''}</span><button class="tlink mid" id="wwhoe">Not you?</button></div><p class="w2s">Remembered on this computer, so you can come back to it.</p></div>`;
+  /* tidier (Vic, Dec 24): the name can run to two lines, Not you? sits quietly under it */
+  if (w && !C.whoEdit) return `<div class="w2who"><div class="w2l">You’re reviewing as</div><div class="w2me w2me2"><i class="w2av">${esc((w.name.trim()[0] || '?').toUpperCase())}</i><span class="w2nm"><b>${esc(w.name)}</b>${w.role ? `<small>${esc(w.role)}</small>` : ''}<button class="tlink" id="wwhoe">Not you?</button></span></div></div>`;
   return `<div class="w2who"><div class="w2l">${w ? 'Change who’s reviewing' : 'First, who’s reviewing?'}</div><div class="w2f"><label><span>Your name</span><input class="fld" id="wwn" autocomplete="name" placeholder="eg. Jane Doe" value="${esc(w ? w.name : '')}"></label><label><span>Your role <i>optional</i></span><input class="fld" id="wwr" placeholder="eg. Facilities manager" value="${esc(w ? w.role || '' : '')}"></label></div><p class="w2s">So Daymark knows whose answers are whose. Colleagues can use the same link and add their own name.</p></div>`;
 }
 function wkStart(r, c, n) {
   /* the client's landing (Vic, Dec 23, take 3): a designed page, not a form. The project and one clear action up top,
      how it works in three columns, then the phases and their dates. Everything sits on one centred column with room around it */
-  const done = c.ok + c.chg; const p = proj(); const me = whoAmI();
+  const done = c.seen; const p = proj(); const me = whoAmI();
   const floors = new Set(rSigns(r).map(x => x.plan)).size;
-  const L = wkHasPh() ? phases().map(ph => ({ ph, n: [...S.signs.values()].filter(x => x.t && !x.del && !x.cadd && phOf(x) === ph.id).length })).filter(x => x.n) : [];
+  const L = wkHasPh() ? phases().map(ph => ({ ph, n: [...S.signs.values()].filter(x => x.t && !x.del && !x.cadd && phOf(x) === ph.id).length })) : []; /* every phase shows, even one with no signs yet (Vic, Dec 24) */
   const fact = (v, l) => `<div class="w3f"><b>${v}</b><span>${l}</span></div>`;
-  return `<div class="wpanel wstart w3"><div class="w3in">
+  return `<div class="wpanel wstart w3">${C.mobOk ? '' : `<div class="w3mob" role="dialog" aria-label="Best on a bigger screen"><div class="w3mobb"><span class="w3ey">Sign review</span><h2>Best on a laptop or desktop</h2><p>The review uses a large floor plan, so it’s much easier on a bigger screen. Open this same link on your computer to work through it.</p><button class="wbtn" id="wmobok">Look around anyway</button></div></div>`}<div class="w3in">
     <section class="w3hero">
       <div class="w3intro"><span class="w3ey">Sign review${r.name ? ' · ' + esc(r.name) : ''}</span>
         <h1>${esc(p.name || 'Your project')}</h1>
@@ -564,23 +568,23 @@ function wkStart(r, c, n) {
     <section class="w3sec"><h2 class="w3h">How it works</h2>
       <ol class="w3how">
         <li><span class="w3n">1</span><b>Look at each sign</b><p>The tool shows you each sign in turn, marked where it goes on the plan.</p></li>
-        <li><span class="w3n">2</span><b>Answer three questions</b><p>Is it in the right place? Is the content right? Anything else? Not sure yet? Pick TBC.</p></li>
+        <li><span class="w3n">2</span><b>Answer three questions</b><p>Is this sign in the right place? Is the content on it correct? Anything else?</p></li>
         <li><span class="w3n">3</span><b>Submit it to Daymark</b><p>Submit your review when you’re done. You can still change an answer afterwards.</p></li>
         <li class="w3bk"><span class="w3n w3bcn" aria-hidden="true"><svg viewBox="0 0 20 22" width="16" height="18"><path d="M6 1h8l5 20H1z" fill="currentColor"/></svg></span><b>Lost? Find the beacon</b><p>It sits in the top left the whole way through. Click it for help, or to pick up where you left off.</p></li>
       </ol>
     </section>
     ${L.length ? `<section class="w3sec w3phs"><div class="w3phl"><h2 class="w3h">Phases and dates overview</h2><p>This project will be carried out in ${L.length === 1 ? 'one phase' : 'the following phases'}.</p></div>
-      <div><ol class="w3phr">${L.map(({ ph, n: k }, i) => `<li><span class="w3pn"><b>${esc(wkPhLabel(ph))}</b>${wkPhDesc(ph) ? `<small>${esc(wkPhDesc(ph))}</small>` : ''}</span><span class="w3pc">${nOf(k, 'sign')}</span><span class="w3pd">${ph.due ? `<small>Installed by</small>${esc(nzDate(ph.due))}` : '<small>Date</small>To come'}</span></li>`).join('')}</ol><p class="w3phn">You’ll find a full breakdown of each phase and its dates in the review, under Phases and dates at the top left of the plan.</p></div></section>` : ''}
+      <div><ol class="w3phr">${L.map(({ ph, n: k }, i) => `<li><span class="w3n w3pnum">${i + 1}</span><span class="w3pn"><b>${esc(wkPhLabel(ph))}</b>${wkPhDesc(ph) ? `<small>${esc(wkPhDesc(ph))}</small>` : ''}</span><span class="w3pc">${k ? nOf(k, 'sign') : 'No signs yet'}</span><span class="w3pd">${ph.due ? `<small>Installed by</small>${esc(nzDate(ph.due))}` : '<small>Installed by</small>To come'}${ph.open ? `<small class="w3po">Opens ${esc(nzDate(ph.open))}</small>` : ''}</span></li>`).join('')}</ol><p class="w3phn">You’ll find a full breakdown of each phase and its dates in the review, under Phases and dates at the top left of the plan.</p></div></section>` : ''}
     <footer class="w3foot"><span>Saves as you go, so you can stop and come back. Best on a laptop or desktop.</span><span>Questions? Get in touch with your Daymark designer.</span></footer>
   </div></div>`;
 }
 function wkEnd(r, c, list) {
-  const chg = list.filter(s => ckState(r, s) === 'chg'), wait = list.filter(s => ckState(r, s) === 'wait');
+  const chg = list.filter(s => ckState(r, s) === 'chg'), wait = list.filter(s => !ckSeen(r, s)); /* still to check = no answer yet; TBC counts as checked (Vic, Dec 24) */ const ok = list.filter(s => ckState(r, s) === 'ok').length, tbc = list.filter(s => ckSeen(r, s) && ckState(r, s) === 'wait').length;
   const why = s => { const k = ckOf(r, s), d = decOf(r, s.id) || {}; return [k.loc === 'chg' ? (d.pos ? 'New position marked' : 'Wrong place') : '', k.copy === 'chg' ? 'Content changes' : '', k.other === 'chg' ? 'See note' : ''].filter(Boolean).join(' · '); };
   const gen = [...S.comments.values()].filter(x => x.round === r.id && !x.sign && x.client).sort((a, b) => a.at - b.at);
   return `<div class="wpanel wend"><div class="wey">Sign review${r.name ? ' · ' + esc(r.name) : ''} · Finish</div>
     <h1>${wait.length ? `${nOf(wait.length, 'sign')} still to check` : 'That’s every sign'}</h1>
-    <p class="wlead">${c.ok} ${c.ok === 1 ? 'looks' : 'look'} right${chg.length ? ` · <b class="red">${chg.length} need${chg.length === 1 ? 's' : ''} a change</b>` : ''}</p>
+    <p class="wlead">${ok || chg.length || tbc ? [ok ? `${ok} ${ok === 1 ? 'looks' : 'look'} right` : '', chg.length ? `<b class="red">${chg.length} need${chg.length === 1 ? 's' : ''} a change</b>` : '', tbc ? `${tbc} TBC` : ''].filter(Boolean).join(' · ') : 'Nothing answered yet.'}</p>
     ${wait.length ? `<button class="wbtn" id="wwait">Check ${wait.length === 1 ? 'it' : 'them'} now →</button>` : ''}
     ${chg.length ? `<div class="wlab">Your changes</div><div class="wchg">${chg.map(s => `<button class="wrow" data-wgo="${s.id}"><span class="wrn"><span class="wpill xs">${esc(code(s))}</span> ${esc(wkName(s))}</span><span class="wrp">${esc(wkPlace(s))}</span><span class="wrw">${esc(why(s))}</span></button>`).join('')}</div>` : ''}
     <div class="wlab">Anything else?</div>${gen.map(x => `<p class="wgen">${esc(x.text)}</p>`).join('')}
@@ -631,9 +635,11 @@ function wkCard(r, s, list) {
       + (k.copy === 'chg' ? `<div class="wedit"><p class="wedh">Make it right. Changes save as you go.</p>${s.nc ? '' : `<div class="wl2 tkncl"><span>This sign says</span><label class="nc"><input type="checkbox" id="wnc">No copy required</label></div><textarea class="fld" id="wcp" rows="${Math.max(2, String(s.copy || '').split('\n').length)}" placeholder="Line by line, exactly as on the sign">${esc(s.copy || '')}</textarea>`}<div class="wl2">Graphics</div><textarea class="fld" id="wcg" rows="2" placeholder="eg. Pool pictogram, logo">${esc(s.gfx || '')}</textarea><div class="wl2">Arrows${s.dir ? ' <button class="tlink mid" data-wdir="">Clear</button>' : ''}</div><div class="tkarrp"><div class="compass2" role="group" aria-label="Arrows on the sign">${['nw', 'n', 'ne', 'w', '', 'e', 'sw', 's', 'se'].map(d => d ? `<button data-wdir="${d}" class="${dirsOf(s.dir).includes(d) ? 'on' : ''}" aria-pressed="${dirsOf(s.dir).includes(d)}">${arr(d, 14)}</button>` : '<span class="cmid" aria-hidden="true"></span>').join('')}</div><p class="help">${s.dir ? dirsOf(s.dir).map(d => ({ n: 'Up', ne: 'Up and right', e: 'Right', se: 'Down and right', s: 'Down', sw: 'Down and left', w: 'Left', nw: 'Up and left' })[d]).join(', ') + '.' : 'Pick any arrows that go on this sign.'}</p></div></div>` : '') + tbcP('copy')
       + foot('copy', 'Next question')
     : seg('fb', [['none', 'No'], ['yes', 'Yes']], 'data-wfb', d.fb)
-      + (d.fb === 'yes' ? fol(`<p><b>What would you like to tell us?</b></p><textarea class="fld" id="wct" rows="2" placeholder="${s.f ? 'Your answer to Daymark’s question, or anything else' : 'eg. Can this be bigger?'}"></textarea><div class="wfr"><button class="tlink" id="wcs">Add feedback</button></div>`) : '')
+      + (d.fb === 'yes' ? (() => { /* once added, show what they said so they know it went in (Vic, Dec 24) */ const mine = coms.filter(x => x.client && wkIsMe(x.pk) && x.round === r.id && !x.parent && !x.ask);
+          const box = `<textarea class="fld" id="wct" rows="2" placeholder="${s.f ? 'Your answer to Daymark’s question, or anything else' : 'eg. Can this be bigger?'}"></textarea><div class="wfr"><button class="tlink" id="wcs">Add feedback</button></div>`;
+          return fol(mine.length ? `<p><b>Your feedback</b></p>${mine.map(x => `<p class="wfbm">${esc(x.text)}</p>`).join('')}${C.fbMore === s.id ? box : `<div class="wfr"><button class="tlink" id="wfbmore">+ Add more</button></div>`}` : `<p><b>What would you like to tell us?</b></p>${box}`); })() : '')
       + foot('fb', next ? 'Next sign' : 'Finish');
-  return `<div class="wtop"><button class="wprog" id="wlist" aria-expanded="${!!C.wl}"><b>Sign</b><sup>${i + 1}/${n}</sup> <svg viewBox="0 0 12 12" width="10" height="10"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button><span class="wcount mono">${c.ok + c.chg} done</span><button class="x" id="wx" aria-label="Close" title="Back to the start">×</button></div>
+  return `<div class="wtop"><button class="wprog" id="wlist" aria-expanded="${!!C.wl}"><b>Sign</b><sup>${i + 1}/${n}</sup> <svg viewBox="0 0 12 12" width="10" height="10"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button><span class="wcount mono">${c.seen} done</span><button class="x" id="wx" aria-label="Close" title="Back to the start">×</button></div>
     <div class="wbar"><i class="ok" style="flex:${c.ok}"></i><i class="ch" style="flex:${c.chg}"></i><i style="flex:${c.wait}"></i></div>
     ${C.wl ? `<div class="wlist">${groups.map(g => `<div class="wlg">${esc(g.k)}</div>${g.l.map(x => `<button class="wli${x.id === s.id ? ' on' : ''}" data-wgo="${x.id}">${dot(x)}<span class="wpill xs${x.id === s.id ? ' cur' : ''}" style="--pc:${wkCol(x).c};--pt:${wkCol(x).t}">${esc(code(x))}</span>${ckState(r, x) === 'ok' ? '<i class="wbd ok">' + CHIP_T + '</i>' : ckState(r, x) === 'chg' ? '<i class="wbd chg">!</i>' : wkUnsure(r, x) ? '<i class="wbd tbc">?</i>' : ''}<span>${esc(wkName(x))}</span></button>`).join('')}`).join('')}</div>` : ''}
     <div class="wscroll"><div class="wbody">
@@ -696,10 +702,12 @@ function wkBindCard(r, s, list) {
   { const b = $('#wnc'); if (b) b.onchange = () => { if (!b.checked) return; patchSign(s.id, { nc: 1, cby: 'client', cwho: (whoAmI() || {}).name || '', ccr: r.id, ccAt: now() }, 'Marked no copy required by ' + ((whoAmI() || {}).name || 'the client') + ' in ' + r.name); C.wq = [s.id, 'fb']; toast('Saved. This sign has no text.'); render(); }; }
   const cp = $('#wcp'); if (cp) { cp.onkeydown = e => e.stopPropagation(); cp.onchange = () => { const v = cp.value.replace(/\s+$/, ''); if (v === (s.copy || '')) return; patchSign(s.id, { copy: v, nc: 0, cby: 'client', cwho: (whoAmI() || {}).name || '', ccr: r.id, ccAt: now() }, 'Copy entered by ' + ((whoAmI() || {}).name || 'the client') + ' in ' + r.name + (s.copy ? '. Was: ' + String(s.copy).replace(/\n+/g, ' / ') : '')); toast('New wording saved. Daymark can see it now.', () => undo()); }; }
   const ct = $('#wct'); if (ct) ct.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#wcs').click(); };
-  on('wcs', () => { const v = ct && ct.value.trim(); if (!v) return ct && ct.focus(); addComment({ round: r.id, sign: s.id, text: v }); C.wq = [s.id, 'fb']; toast('Feedback added. Daymark can see it now.', () => undo()); render(); });
+  on('wfbmore', () => { C.fbMore = s.id; render(); setTimeout(() => { const t = $('#wct'); if (t) t.focus(); }, 40); });
+  on('wcs', () => { C.fbMore = null; const v = ct && ct.value.trim(); if (!v) return ct && ct.focus(); addComment({ round: r.id, sign: s.id, text: v }); C.wq = [s.id, 'fb']; toast('Feedback added. Daymark can see it now.', () => undo()); render(); });
 }
 function wkBindPanel(r, list) {
   const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
+  { const b = $('#wmobok'); if (b) b.onclick = () => { C.mobOk = 1; render(); }; }
   const wn = $('#wwn'), wr = $('#wwr'), go = $('#wgo');
   if (wn) { const upd = () => { if (go) go.disabled = !wn.value.trim(); const nd = $('#wneed'); if (nd) nd.hidden = !!wn.value.trim(); }; wn.oninput = upd; upd(); [wn, wr].forEach(x => x && (x.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && wn.value.trim()) go && go.click(); })); setTimeout(() => wn.focus(), 60); }
   on('wwhoe', () => { C.whoEdit = true; render(); });
@@ -739,7 +747,7 @@ document.addEventListener('pointermove', e => {
    step. Clicking the beacon or Not now puts a suggestion away; it can come back after 3 minutes. It also goes when it no longer fits (Vic, Dec 22) */
 function wkNudge(r, todo) {
   clearTimeout(C.tipT);
-  const c = ckCounts(r); const left = c.wait;
+  const c = ckCounts(r); const left = c.unseen;
   let n = null;
   if (C.wadd) n = null;
   else if (!left && !r.submittedAt && C.wmode !== 'end') n = { key: 'send', wait: 1500, text: 'That’s every sign checked. Send your answers to Daymark.', btn: 'Finish and send', act: () => { C.wmode = 'end'; render(); } };
@@ -771,7 +779,7 @@ function wkMascot() {
   /* the next sign comes first and in red, so a lost client is one click from carrying on (Vic, Dec 23) */
   const items = [...(todo ? [['next', MI.next, 'Next sign to check', esc(code(todo)) + ' · ' + esc(wkName(todo))]] : []), ['add', MI.add, 'Add a sign we’ve missed', ''], ['plan', MI.plan, 'List of all signs', ''], ['phases', MI.phases, 'Phases and dates', ''], ['end', MI.end, 'Finish and send', ''], ['home', MI.home, 'Home', 'Your name and how it works']];
   const quiet = [['tour', 'Show me around'], ['help', 'How this works']];
-  el.innerHTML = `<button class="wmbtn" id="wmbtn" title="The beacon" aria-label="Open the beacon" aria-expanded="${open}">${MASCOT(look ? 'look' : C.masc === 'thanks' ? 'thanks' : open ? 'look' : '', !!(open || look || C.masc))}</button>
+  el.innerHTML = `<button class="wmbtn" id="wmbtn"${open ? '' : ' title="The beacon"'} aria-label="Open the beacon" aria-expanded="${open}">${MASCOT(look ? 'look' : C.masc === 'thanks' ? 'thanks' : open ? 'look' : '', !!(open || look || C.masc))}</button>
     ${open ? `<div class="wmfan" role="menu">${items.map(([k, ic, l, sub], n) => `<button role="menuitem" data-wm="${k}" style="--d:${n * 45}ms;--n:${n};--r:${-n * 3}deg"><i>${ic}</i><span>${l}${sub ? `<small>${sub}</small>` : ''}</span></button>`).join('')}<div class="wmq" style="--n:${items.length}">${quiet.map(([k, l]) => `<button role="menuitem" data-wm="${k}">${l}</button>`).join('<span aria-hidden="true">·</span>')}</div></div>`
       : C.masc === 'thanks' ? `<div class="wmbub sm"><div class="wmbh">Got it</div><p>Now tell us what it’s for.</p></div>`
       : C.masc === 'help' ? `<div class="wmbub"><div class="wmbh">How this works</div><p>Go sign by sign. For each one, tell us if the location is correct and if the content is correct: the text, graphics and arrows. If something’s not right, you can fix it there and then.</p><p>Lost? Look for the beacon. It’s here to guide you: add a sign we’ve missed, see every sign, check the phases and dates, take the tour again, or finish and send.</p><button class="tlink" id="wmno">Close</button></div>`
@@ -795,7 +803,7 @@ function wkMascot() {
   if (open && !C.wmOut) { C.wmOut = e => { if (!e.target.closest('#wmasc')) { document.removeEventListener('pointerdown', C.wmOut, true); C.wmOut = null; if (C.masc === 'open') { C.masc = null; wkMascot(); } } }; document.addEventListener('pointerdown', C.wmOut, true); }
   if (C.masc === 'thanks') { clearTimeout(C.mascT); C.mascT = setTimeout(() => { if (C.masc === 'thanks') { C.masc = null; wkMascot(); } }, 3200); }
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.client && (C.wadd || C.masc)) { C.wadd = false; C.masc = null; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.client && (C.wadd || C.masc)) { e.stopPropagation(); /* Escape closes the menu, nothing more (Vic, Dec 24) */ C.wadd = false; C.masc = null; render(); } });
 /* the card for a sign the client suggested */
 function wkNewCard(r, s, list) {
   const i = list.findIndex(x => x.id === s.id), n = list.length;
@@ -829,13 +837,13 @@ function ckFlow(r, c, SL, shared) {
   const rv = reviewers(r); const clientIn = rSigns(r).some(s => ((decOf(r, s.id) || {}).voices || []).some(v => !v.team)); const rec = Object.values(r.decisions || {}).some(b => b.via && b.via !== 'portal' && b.via !== 'check');
   const sentN = rv.filter(p => p.sentAt).length; const nIn = SL.length; const easy = SL.filter(i => i.easy).length; const chg = c.chg;
   const cur = !shared && !clientIn && !rec ? 2 : !clientIn && !rec ? 3 : nIn ? 4 : 5; const open = C.flow || cur; C.flowOpen = open;
-  const st = n => n === 1 ? (c.wait === 0 ? 'done' : '') : n === 2 ? (shared || rec ? 'done' : '') : n === 3 ? (r.submittedAt || (rv.length && sentN === rv.length) ? 'done' : '') : n === 4 ? (clientIn && !nIn ? 'done' : '') : '';
+  const st = n => n === 1 ? (c.unseen === 0 ? 'done' : '') : n === 2 ? (shared || rec ? 'done' : '') : n === 3 ? (r.submittedAt || (rv.length && sentN === rv.length) ? 'done' : '') : n === 4 ? (clientIn && !nIn ? 'done' : '') : '';
   const T = { 1: 'Internal review', 2: 'Share with client', 3: 'Client review', 4: 'Review client feedback', 5: 'Wrap up' };
   const link = shared ? clientLink() : ''; const copied = C.copiedAt && Date.now() - C.copiedAt < 4000;
   const stat = t => `<p class="flst">${t}</p>`, tx = t => `<p class="fltx">${t}</p>`, act = t => `<div class="flac">${t}</div>`, more = (...l) => { l = l.filter(Boolean); return l.length ? `<div class="flmore">${l.join('')}</div>` : ''; };
   const recLink = `<button class="tlink" data-flrec>Record answers from a meeting</button>`;
   const recRow = C.flRecOpen ? `<div class="flrec2"><select class="rsrc" id="flvia" aria-label="Where the answers came from">${TKVIA.filter(x => x[0] !== 'portal' && x[0] !== 'check').map(([v, l]) => `<option value="${v}"${(C.via || 'meeting') === v ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm" id="flRec">Record answers</button></div>` : '';
-  const body = n => n === 1 ? stat(`${c.ok + c.chg} of ${c.n} checked · optional`) + tx('Check each sign yourselves before it goes to the client. Your answers stay internal.') + act(`<button class="btn sm" id="flChk">${c.ok + c.chg ? 'Keep checking' : 'Start checking'}</button>`)
+  const body = n => n === 1 ? stat(`${c.seen} of ${c.n} checked · optional`) + tx('Check each sign yourselves before it goes to the client. Your answers stay internal.') + act(`<button class="btn sm" id="flChk">${c.seen ? 'Keep checking' : 'Start checking'}</button>`)
     : n === 2 ? (shared
       ? stat('Shared ' + esc(nzDate(r.sentAt))) + `<div class="fllk"><input class="fllt" readonly value="${esc(link)}" aria-label="Client link"><button class="btn sm ${copied ? 'okc' : 'pri'}" data-copylink>${copied ? '✓ Copied' : 'Copy link'}</button></div>` + tx('Send this link to the client. Anyone with it can review, and you get an email when someone sends their review.') + more('<button class="tlink" data-prevc>Preview as client</button>', recLink) + recRow
       : stat(rec ? 'Recorded by Daymark' : 'Not shared yet') + tx(`Locks in the ${nOf(rSigns(r).length, 'sign')} in this round and copies a link to send to the client.`) + act('<button class="btn sm pri" id="shareR">Share and copy link</button>') + more('<button class="tlink" data-prevc>Preview as client</button>', recLink) + recRow)
@@ -843,7 +851,7 @@ function ckFlow(r, c, SL, shared) {
       : stat(shared ? 'Waiting on the client' : 'Not shared yet') + tx(shared ? 'No one has started yet. Each reviewer adds their name when they open the link.' : 'Share the round first, in step 2.'))
     : n === 4 ? (nIn ? stat(`${nIn} to review`) + tx('Client answers only count once you’ve reviewed and locked them in. Go through each sign with feedback, one at a time.') + act(`<button class="btn sm pri" id="flFb">${C.walk === 'fb' ? 'Continue review' : 'Start review'} →</button>${easy > 1 ? `<button class="btn sm" id="flAll">Lock in all that agree (${easy})</button>` : ''}`) + more('<button class="tlink" data-box="sort">View all as a list</button>')
       : stat(clientIn ? 'All settled' : 'Nothing yet') + tx(clientIn ? 'All client feedback has been reviewed.' : 'Client feedback shows up here once reviewers start answering.'))
-    : stat(chg ? nOf(chg, 'sign') + ' to change' : c.wait ? c.wait + ' not checked' : 'Everything checked') + tx(chg ? `Make the changes on the plan, then start the next round to check them again.` : c.wait ? `${c.wait} sign${c.wait === 1 ? ' hasn’t' : 's haven’t'} been checked yet.` : 'Everything is checked.') + act(`${chg ? `<button class="btn sm" data-cf="chg">Show the ${chg === 1 ? 'sign' : 'signs'} to change</button>` : ''}<button class="btn sm${chg || c.wait ? '' : ' pri'}" id="flNext">Start the next round</button>`);
+    : stat(chg ? nOf(chg, 'sign') + ' to change' : c.unseen ? c.unseen + ' not checked' : 'Everything checked') + tx(chg ? `Make the changes on the plan, then start the next round to check them again.` : c.unseen ? `${c.unseen} sign${c.unseen === 1 ? ' hasn’t' : 's haven’t'} been checked yet.` : 'Everything is checked.') + act(`${chg ? `<button class="btn sm" data-cf="chg">Show the ${chg === 1 ? 'sign' : 'signs'} to change</button>` : ''}<button class="btn sm${chg || c.wait ? '' : ' pri'}" id="flNext">Start the next round</button>`);
   return `<ol class="ckflow fl2">${[1, 2, 3, 4, 5].map(n => { const sv = st(n); return `<li class="${n === open ? 'open' : ''} ${sv}${n === cur ? ' now' : ''}"><button class="flh" data-flow="${n}" aria-expanded="${n === open}"><i>${sv === 'done' ? CHIP_T : n}</i><span class="t">${T[n]}</span><svg class="flcv" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>${n === open ? `<div class="flb">${body(n)}</div>` : ''}</li>`; }).join('')}</ol>
     <div class="flhist"><button class="tlink${C.box === 'hist' ? ' on' : ''}" data-box="hist">History of this round</button></div>`;
 }
@@ -851,7 +859,9 @@ const TKVIA = [['portal', 'Client portal'], ['email', 'Email'], ['meeting', 'Mee
 /* a question for the client on one question of one sign (Vic, Dec 24): only when Daymark asks one while marking TBC.
    An internal TBC on its own stays internal */
 const askOf = (r, s, f) => [...S.comments.values()].find(x => x.ask === f && x.sign === s.id && x.round === r.id && !x.client && x.text);
-const wkAskLine = (r, s, f) => { const a = askOf(r, s, f); return a ? `<p class="wtbc"><i></i><span><b>Daymark asks:</b> ${esc(a.text)}</span></p>` : ''; };
+/* the only thing from Daymark's internal review a client sees: a quiet heads-up where Daymark marked TBC. It doesn't answer for them (Vic, Dec 24) */
+const wkAskLine = (r, s, f) => { const a = askOf(r, s, f); if (a) return `<p class="wtbc"><i></i><span><b>Daymark asks:</b> ${esc(a.text)}</span></p>`;
+  return dmOwn(r, s.id)[f] === 'tbc' ? `<p class="wtbc"><i></i><span><b>Not confirmed yet.</b> ${f === 'loc' ? 'The position shown is indicative for now.' : 'The content shown is indicative for now.'}</span></p>` : ''; };
 function tkAsk(r, s, f, k) {
   const a = askOf(r, s, f); const key = s.id + '|' + f;
   if (a && C.askEd !== key) return `<div class="tkask"><span class="tkaskt"><b>Asked the client:</b> ${esc(a.text)}</span><span class="tkaska"><button class="tlink" data-askedit="${f}">Edit</button><button class="tlink" data-askx="${f}">Remove</button></span></div>`;
@@ -909,10 +919,11 @@ function tkCard(r, s, o) {
     <div class="wnav tkqnav">${TQi > 0 ? `<button class="tlink mid" data-tq="${TQS[TQi - 1][0]}">← Previous</button>` : `<button class="tlink mid" id="tkprev"${i <= 0 ? ' disabled' : ''}>← Previous</button>`}${TQi < TQS.length - 1 ? `<button class="wnext" data-tq="${TQS[TQi + 1][0]}">Next →</button>` : `<button class="wnext" id="tknext">${C.walk === 'fb' ? 'Next with feedback →' : i < n - 1 ? 'Next sign →' : 'Finish'}</button>`}</div></div>` : ''}</div>`;
 }
 function tkBind(r, s) { setTimeout(() => {
+  { const b = $('#insp #cix'); if (b) b.onclick = () => { C.sel = null; C.walk = null; render(); }; } /* the X closes the card (Vic, Dec 24) */
   $$('[data-tq]').forEach(b => b.onclick = () => { C.tq = [s.id, b.dataset.tq]; render(); });
   { const b = $('#ckflag'); if (b) b.onclick = () => { patchSign(s.id, { f: 1 }, 'Flagged'); C.cvEd = 'nt:' + s.id; try { localStorage.removeItem('wm-cvfold'); } catch (e) { } render(); setTimeout(() => { const x = $('#cvE'); if (x) { x.placeholder = 'What needs resolving? eg. Check height with architect'; x.focus(); } }, 60); }; }
   { const b = $('#tknc'); if (b) b.onchange = () => { patchSign(s.id, { nc: b.checked ? 1 : 0 }, b.checked ? 'No copy required' : 'Copy required'); render(); }; }
-  { const dk = $('#insp .tkdock'); if (dk) { const h = dk.offsetHeight; if (Math.abs(h - (C.tkDockH || 0)) > 8) { C.tkDockH = h; C.pv.inset = { ...C.pv.inset, b: h + 40 }; } } }
+  { const dk = $('#insp .tkdock'); if (dk) { const h = dk.offsetHeight; if (Math.abs(h - (C.tkDockH || 0)) > 8) { C.tkDockH = h; C.pv.inset = { ...C.pv.inset, b: Math.min(h + 40, Math.max(68, (C.pv.H || innerHeight) - (C.pv.inset.t || 0) - 260)) }; } } }
   $$('[data-askedit]').forEach(b => b.onclick = () => { C.askEd = s.id + '|' + b.dataset.askedit; render(); setTimeout(() => { const t = $('#tkaskq'); if (t) { t.focus(); t.onkeydown = e => e.stopPropagation(); } }, 30); });
   $$('[data-askno]').forEach(b => b.onclick = () => { C.askEd = null; render(); });
   $$('[data-askx]').forEach(b => b.onclick = () => { const a = askOf(r, s, b.dataset.askx); if (a) delDoc('comments', a.id); render(); toast('Question removed.'); });
@@ -941,10 +952,10 @@ function bindTrAdd(el, s) {
 function wkAll(r, list) {
   const c = ckCounts(r); const groups = []; for (const x of list) { const key = wkPlace(x); let g = groups.find(q => q.k === key); if (!g) groups.push(g = { k: key, l: [] }); g.l.push(x); }
   const bd = x => { const q = ckState(r, x); return q === 'ok' ? '<i class="wbd ok">' + CHIP_T + '</i>' : q === 'chg' ? '<i class="wbd chg">!</i>' : wkUnsure(r, x) ? '<i class="wbd tbc">?</i>' : '<i class="wbd wt"></i>'; };
-  return `<div class="wtop"><span class="wprog"><b>All signs</b><sup>${list.length}</sup></span><span class="wcount mono">${c.ok + c.chg} done</span><button class="x" id="wx" aria-label="Close" title="Back to the start">×</button></div>${wkViewTabs()}
+  return `<div class="wtop"><span class="wprog"><b>All signs</b><sup>${list.length}</sup></span><span class="wcount mono">${c.seen} done</span><button class="x" id="wx" aria-label="Close" title="Back to the start">×</button></div>${wkViewTabs()}
     <div class="wbar"><i class="ok" style="flex:${c.ok}"></i><i class="ch" style="flex:${c.chg}"></i><i style="flex:${c.wait}"></i></div>
     <div class="wscroll"><div class="wall2">${groups.map(g => `<div class="wlg">${esc(g.k)}<span>${g.l.filter(x => ckState(r, x) !== 'wait').length}/${g.l.length}</span></div>${g.l.map(x => `<button class="wli2" data-wgo="${x.id}"><span class="wpill xs" style="--pc:${wkCol(x).c};--pt:${wkCol(x).t}">${esc(code(x))}</span><span class="wln"><b>${esc(wkName(x))}</b><small>${x.nc ? 'No wording required' : x.copy ? esc(String(x.copy).replace(/\n+/g, ' / ')) : 'Text to come'}</small></span>${bd(x)}</button>`).join('')}`).join('')}</div></div>
-    <div class="wnav"><button class="wnx" id="wtgo2">${c.ok + c.chg ? 'Carry on' : 'Start with the first'} →</button><button class="tlink mid" id="wtend2">Finish</button></div>`;
+    <div class="wnav"><button class="wnx" id="wtgo2">${c.seen ? 'Carry on' : 'Start with the first'} →</button><button class="tlink mid" id="wtend2">Finish</button></div>`;
 }
 /* phases for the client: which phase a sign is in, and a timeline of every phase (Vic, Dec 22) */
 const wkHasPh = () => typeof phases === 'function';
@@ -997,7 +1008,7 @@ function wkPhStage(p, l) {
 function wkPhases(r, list) {
   const pj = proj();
   const all = [...new Map([...list.filter(x => !x.cadd), ...[...S.signs.values()].filter(x => x.t && !x.cadd)].map(x => [x.id, x])).values()];
-  const L = phases().map(p => ({ p, l: all.filter(x => phOf(x) === p.id) })).filter(g => g.l.length);
+  const L = phases().map(p => ({ p, l: all.filter(x => phOf(x) === p.id) })); /* every phase, even one with no signs yet (Vic, Dec 24) */
   /* opens the first unfinished phase the first time; after that every phase can be closed, the first included */
   /* every phase starts closed; the client opens the one they want (Vic, Dec 23) */
   if (C.phx === undefined || (C.phx && !L.some(g => g.p.id === C.phx))) C.phx = null;

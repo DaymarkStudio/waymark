@@ -5324,3 +5324,193 @@ body:has(#insp .tkdock) #zoompill{top:16px!important;bottom:auto!important}
 .wbx.wnote .wnotet{display:flex;align-items:baseline;gap:14px}
 .wbx.wnote .wnotet .cva{margin:0;display:inline-flex;gap:12px}
 .wbx.wnote .wnotet .cva .tlink{font-size:12px}
+/* laptops (13 to 15 inch): a smaller sign card and question card so the plan gets the room (Vic, Dec 24) */
+@media (min-width:761px) and (max-width:1536px){
+  .wcard{width:400px!important}
+  .wcard .whd .wname{font-size:22px!important;line-height:1.15}
+  .wcard .whd .wpill{transform:scale(.85);transform-origin:left top}
+  .wcard .wbx{padding:14px 16px!important}
+  .wcard .wbx-says .wsays2,.wcard .wsays2{font-size:18px!important}
+  .wcard .wbx.wnote p{font-size:14px}
+  .wcard .wdl2{font-size:13px}
+  .wcard.dk .wdock{width:340px!important;max-height:calc(100vh - 120px)}
+  .wcard.dk .wdock .wans{padding:12px 12px 4px!important}
+  .wcard.dk .wdock .wst.on .wsth span{font-size:18px!important}
+  .wcard.dk .wdock .wqhelp,.wcard.dk .wdock .wtbc{font-size:12px}
+  .wcard.dk .wdock .wans .wseg button{height:36px;font-size:14px}
+  .wcard.dk .wdock .wfol,.wcard.dk .wdock .wfo2,.wcard.dk .wdock .wedit{font-size:13px}
+  .wcard.dk .wdock .wfol textarea,.wcard.dk .wdock .wedit textarea{font-size:14px}
+  .wcard.dk .wdock .wqline{padding:10px 14px 0!important}
+  .wcard.dk .wdock .wqline button{height:28px;font-size:12.5px}
+  .wcard.dk .wdock .wnx{height:36px;font-size:14px}
+}
+@media (min-width:761px) and (max-width:1536px){
+  .wcard.dk .wdock .wst.on .wsth span{font-size:17px!important}
+  .wcard.dk .wdock .wclr2{font-size:11.5px}
+  .wcard.dk .wdock .wfo2{flex-wrap:wrap;row-gap:4px}
+  .wcard.dk .wdock .wfo2 .wfo2t{flex:1 1 100%;white-space:normal}
+  .wcard.dk .wdock .wfo2 .wfo2t small{display:inline;margin-left:6px}
+  .wcard.dk .wdock .wfo2 .wfo2a{margin-left:0}
+}
+/* reviewing-as card, tidied (Vic, Dec 24) */
+.w3 .w2me2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.w3 .w2me2 .w2nm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.w3 .w2me2 .w2nm b{font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.w3 .w2me2 .w2nm small{font-size:13px;color:var(--mid)}
+.w3 .w2me2 .w2nm .tlink{margin-top:4px;padding:0;font-size:12.5px;font-weight:400;color:var(--mid);text-decoration:none}
+.w3 .w2me2 .w2nm .tlink:hover{color:var(--ink)}
+.w3 .wgoes .wall{display:block;margin:14px auto 0}
+.w3 .w2o2{margin-top:24px;padding-top:20px;border-top:1px solid var(--rule)}
+.w3 .w2o2 .w2or2{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 0;border-bottom:1px solid var(--hair, var(--rule))}
+.w3 .w2o2 .w2or2 .w2nm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.w3 .w2o2 .w2or2 .w2nm b{font-size:14.5px;font-weight:600}
+.w3 .w2o2 .w2or2 .w2nm small{font-size:12.5px;color:var(--mid)}
+.w3 .w2o2 .w2os{font-size:13px;color:var(--mid);white-space:nowrap}
+.w3 .w2o2 .w2os.sent{color:var(--ok, #2E7D32)}
+.w3 .w2o2 .w2s{margin:12px 0 0;font-size:13px;color:var(--mid)}
+/* phases on the landing: numbered, every phase listed */
+.w3 .w3phr li{grid-template-columns:44px minmax(0,1fr) 96px 120px!important;align-items:center}
+.w3 .w3phr .w3pnum{width:30px;height:30px;font-size:13px}
+.w3 .w3phr .w3po{display:block;margin-top:2px;font-size:12px;color:var(--mid);text-transform:none;letter-spacing:0;font-family:var(--sans)}
+/* phones: a heads-up that the review is best on a bigger screen */
+.w3mob{display:none}
+@media (max-width:760px){
+  .w3mob{display:flex;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:24px;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(3px)}
+  .w3mob .w3mobb{max-width:360px;padding:28px 24px;border:1px solid var(--ink);border-radius:16px;background:var(--off)}
+  .w3mob h2{margin:8px 0 10px;font-size:24px;line-height:1.15}
+  .w3mob p{margin:0 0 20px;font-size:15px;line-height:1.5;color:var(--mid)}
+  .w3mob .wbtn{width:100%}
+}
+.w3 .w3phr .w3po{font-weight:400!important}
+/* Previewing as client / Client review: a small red mono tag, like the job code (Vic, Dec 24) */
+.cl-lbl{display:inline-flex!important;align-items:center;height:22px;padding:0 8px!important;border:1px solid var(--red);border-radius:4px;font:500 11px var(--mono)!important;text-transform:uppercase;letter-spacing:.06em;color:var(--red)!important;white-space:nowrap;line-height:1}
+:root[data-theme=red] .cl-lbl{border-color:#0B0B0B;color:#0B0B0B!important}
+.cl-exit{white-space:nowrap}
+@media (max-width:760px){
+  #stages:has(.cl-lbl){gap:8px}
+  .cl-lbl{height:20px;padding:0 6px!important;font-size:10px!important}
+  .cl-exit{font-size:12px!important;padding:0 10px!important;height:26px}
+}
+@media (max-width:520px){#stages .cl-exit{display:none}}
+#stages .cl-lbl{align-self:center;margin:0}
+/* phones: a tidy landing (Vic, Dec 24) */
+@media (max-width:520px){
+  #stages .cl-lbl{display:none!important}
+}
+@media (max-width:760px){
+  .w3 .w3facts{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:20px 28px!important}
+  .w3 .w3f{display:flex;align-items:center;gap:12px}
+  .w3 .w3f b{width:64px!important;height:64px!important;font-size:26px!important}
+  .wclr2{position:static!important;display:block;margin:-4px 0 10px;text-align:right}
+}
+@media (max-width:520px){
+  body:has(.w3) #theme,body:has(.wcard) #theme{display:none}
+  .w3 .w3facts{gap:16px 20px!important}
+  .w3 .w3f{gap:10px}
+  .w3 .w3f b{width:56px!important;height:56px!important;font-size:22px!important}
+  .w3 .w3f span{max-width:84px;line-height:1.4}
+}
+@media (max-width:520px){ .w3 .w3f>span{white-space:normal!important;max-width:84px!important;display:block} }
+/* skinnier review cards, in line with the rest of the app (Vic, Dec 24) */
+@media (min-width:761px){
+  .wcard{width:420px!important}
+  .wcard.dk .wdock{width:360px!important}
+  .wcard .whd .wname{font-size:22px!important;line-height:1.15}
+  .wcard .wbx{padding:14px 16px!important}
+  .wcard .wbx-says .wsays2,.wcard .wsays2{font-size:18px!important}
+  .wcard .wg span,.wcard .wbx-gfx p{font-size:15px}
+  .wcard.dk .wdock .wst.on .wsth span{font-size:17px!important}
+  .wcard.dk .wdock .wans .wseg button{height:36px;font-size:14px}
+}
+@media (min-width:761px) and (max-width:1536px){
+  .wcard{width:360px!important}
+  .wcard.dk .wdock{width:310px!important}
+  .wcard .wtop{padding:10px 14px!important}
+  .wcard .wbody{padding:14px 16px!important}
+  .wcard .whd{gap:12px!important;margin-bottom:12px}
+  .wcard .whd .wpill{transform:scale(.8);transform-origin:left top;margin-right:-10px}
+  .wcard .whd .wname{font-size:19px!important}
+  .wcard .whd .wname small,.wcard .whd p{font-size:12.5px}
+  .wcard .wbx{padding:12px 14px!important;margin-bottom:10px}
+  .wcard .wbx-says .wsays2,.wcard .wsays2{font-size:16px!important}
+  .wcard .wg span{font-size:14px}
+  .wcard .wg i svg{width:16px;height:16px}
+  .wcard .wdl2{font-size:12.5px}
+  .wcard .wbx.wnote p{font-size:13.5px}
+  .wcard .wl2{font-size:10px}
+  .wcard.dk .wdock .wqline{padding:10px 12px 0!important}
+  .wcard.dk .wdock .wqline button{height:26px;font-size:12px;padding:0 10px!important}
+  .wcard.dk .wdock .wans{padding:10px 10px 4px!important}
+  .wcard.dk .wdock .wst.on{padding:14px 14px 12px!important}
+  .wcard.dk .wdock .wst.on .wsth span{font-size:15.5px!important}
+  .wcard.dk .wdock .wqhelp,.wcard.dk .wdock .wtbc{font-size:11.5px;margin-bottom:10px}
+  .wcard.dk .wdock .wans .wseg button{height:32px;font-size:13px}
+  .wcard.dk .wdock .wnx,.wcard.dk .wdock .wqf .wnx{height:32px;font-size:13px;padding:0 14px}
+  .wcard.dk .wdock .wqprev,.wcard.dk .wdock .wnnl{font-size:12.5px}
+}
+.wbx.wnote.empty{border:1px dashed var(--rule)!important;border-radius:8px;background:none!important;box-shadow:none!important}
+.wbx.wnote.empty:hover{border-color:var(--mid)!important}
+/* question title on one line, Clear answer beside it, no gap above (Vic, Dec 24) */
+@media (min-width:761px){
+  .wcard.dk .wdock .wst.on .wsth{padding:0 84px 0 0!important;min-height:0}
+  .wcard.dk .wdock .wst.on{position:relative}
+  .wcard.dk .wdock .wstb .wclr2{top:18px!important;right:16px!important}
+}
+@media (min-width:761px) and (max-width:1536px){
+  .wcard.dk .wdock .wst.on .wsth{padding-right:76px!important}
+  .wcard.dk .wdock .wstb .wclr2{top:16px!important;right:14px!important}
+}
+.wfbm{margin:6px 0 0;padding:8px 10px;border-left:2px solid var(--ink);background:var(--paper);font-size:13.5px;line-height:1.45}
+/* the click-the-plan hint sits clear of the floor tabs and cards (Vic, Dec 24) */
+@media (min-width:761px){.whint{top:116px!important;left:calc((100vw - 400px) / 2)!important;max-width:calc(100vw - 520px);font-size:13.5px!important;padding:10px 16px!important;white-space:nowrap}}
+@media (min-width:761px) and (max-width:1536px){
+  .wcard.dk .wdock .wfol,.wcard.dk .wdock .wfol p{font-size:12.5px!important;line-height:1.45}
+  .wcard.dk .wdock .wfol{padding:12px 14px!important}
+  .wcard.dk .wdock .wfol textarea{font-size:13px!important;min-height:0}
+  .wcard.dk .wdock .wfo2t{font-size:12.5px!important}
+}
+/* phases panel: the status sits under the name so the name gets the width (Vic, Dec 24) */
+.wpc .wpch{grid-template-columns:minmax(0,1fr) 14px!important;row-gap:6px}
+.wpc .wpch .wpr{grid-column:1;grid-row:2;justify-self:start;margin-top:0!important}
+.wpc .wpch .wpcv{grid-column:2;grid-row:1}
+.wpc .wpch .wpnm small{display:block}
+/* the click-the-plan hint: bottom left, clear of the sign being moved */
+@media (min-width:761px){.whint{top:auto!important;bottom:112px!important;left:16px!important;transform:none!important}}
+.wpc .wpch>svg,.wpc .wpch>:last-child:not(.wpnm):not(.wpr){grid-column:2!important;grid-row:1!important;align-self:start;margin-top:4px}
+.wpc .wpch .wpr{display:contents!important}
+.wpc .wpch .wpr .wtlb{grid-column:1;grid-row:2;justify-self:start}
+.wpc .wpch .wpr .wpcv{grid-column:2;grid-row:1;align-self:start;margin-top:4px!important}
+#insp .tkaskl,#insp .tkask .tlink{color:var(--mid)!important}
+#insp .tkaskl:hover,#insp .tkask .tlink:hover{color:var(--ink)!important}
+#insp .tkask b{color:var(--ink)!important}
+/* the team's sign card and review panel, skinnier on laptops too (Vic, Dec 24) */
+@media (min-width:761px) and (max-width:1536px){
+  #stage.cview #insp{width:360px!important}
+  #stage.cview #plist{width:360px!important}
+  #stage.cview .pltuck{left:376px}
+  #insp .tcard .whd .wname{font-size:20px!important;line-height:1.15}
+  #insp .tcard .whd .wpill{transform:scale(.8);transform-origin:left top;margin-right:-10px}
+  #insp .tcard .wbx{padding:12px 14px!important}
+  #insp .tcard .wsays2{font-size:16px!important}
+  #insp .tcard .wg span{font-size:14px}
+  #insp .tcard .tkdock{width:320px!important}
+  #insp .tkdock .wst .wsth span{font-size:15px}
+  #insp .tkdock .wseg button{height:34px!important;font-size:13.5px!important}
+}
+@media (min-width:761px) and (max-width:1536px){#stage.cview:not(.tuck) #plbar{left:392px!important}}
+/* while the questions are open, the floor tabs move up out of their way (Vic, Dec 24) */
+#stage.cview:has(#insp .tkdock) #plbar{top:16px!important;bottom:auto!important}
+#stage.cview.rvmode:has(#insp .tkdock) #zoompill{left:auto!important;right:calc(var(--rcol, 392px) + 8px)!important;transform:none!important}
+@media (min-width:1537px){#stage.cview{--rcol:452px}}
+@media (min-width:761px) and (max-width:1536px){#stage.cview:not(.tuck):has(#insp .tkdock) #plbar{left:416px!important}}
+@media (min-width:1537px){#stage.cview:not(.tuck):has(#insp .tkdock) #plbar{left:476px!important}}
+#stage.cview.tuck:has(#insp .tkdock) #plbar{left:56px!important}
+/* breathing room above the question title (Vic, Dec 24) */
+@media (min-width:761px){
+  .wcard.dk .wdock .wst.on{padding-top:22px!important;padding-left:22px!important;padding-right:20px!important}
+  .wcard.dk .wdock .wstb .wclr2{top:24px!important}
+}
+@media (min-width:761px) and (max-width:1536px){
+  .wcard.dk .wdock .wst.on{padding:18px 16px 14px 18px!important}
+  .wcard.dk .wdock .wstb .wclr2{top:20px!important;right:16px!important}
+}
