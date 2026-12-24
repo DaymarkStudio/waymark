@@ -5514,3 +5514,9 @@ body:has(#insp .tkdock) #zoompill{top:16px!important;bottom:auto!important}
   .wcard.dk .wdock .wst.on{padding:18px 16px 14px 18px!important}
   .wcard.dk .wdock .wstb .wclr2{top:20px!important;right:16px!important}
 }
+.wneed.on{color:var(--red)!important;font-weight:500}
+/* the plan hint stays left of the question card, wrapping if it must (Vic, Dec 24) */
+@media (min-width:761px){.whint{white-space:normal!important;max-width:calc(100vw - 860px)!important;flex-wrap:wrap;row-gap:4px}}
+@media (min-width:761px) and (max-width:1536px){.whint{max-width:calc(100vw - 740px)!important}}
+.cl-lbl{border:0!important;padding:0!important;height:auto!important}
+@media (min-width:761px) and (max-width:1200px){#wkey{display:none!important}} /* no room for the key beside the question card on small screens (Vic, Dec 24) */

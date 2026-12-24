@@ -156,6 +156,8 @@ const CAPS = "'JetBrains Mono',ui-monospace,monospace";
 const PIN = { ink: '#0B0B0B', off: '#FAF9F6', red: '#E62626', paper: '#F5F4F0' };
 const SUBN = '₀₁₂₃₄₅₆₇₈₉';
 const subNum = n => String(n).split('').map(d => SUBN[+d]).join('');
+/* pins shrink when you're zoomed out, so a busy plan reads as a plan, not a pile of labels (Vic, Dec 24) */
+function pinScale(pv) { let f = 1; try { f = pv.target().z || 1; } catch (e) { } const r = (pv.V && pv.V.z || f) / f; return Math.max(.6, Math.min(1, .6 + (r - 1) * .27)); }
 function pinSvg(pv, s, o = {}) {
   const x = pv.sx(s.x), y = pv.sy(s.y), isSel = !!o.sel, isBad = o.bad ?? bad(s);
   const many = (s.more || []).length > 0; const c = code(s); const sub = many ? subNum(o.k != null ? o.k + 2 : 1) : '';
@@ -163,7 +165,7 @@ function pinSvg(pv, s, o = {}) {
   const tc = !isSel && typeof signCol === 'function' ? signCol(s) : '';
   /* flagged signs keep their normal colours and get a small red dot, so they don't shout over the plan (Vic, Dec 21) */
   let fill = isSel ? PIN.ink : (tc || PIN.off), txt = isSel ? PIN.off : tc ? (lightCol(tc) ? '#231f20' : '#ffffff') : PIN.ink, line = PIN.ink, lw = 1;
-  let g = `<g class="pin${isBad ? ' bad' : ''}${isSel ? ' sel' : ''}" data-id="${s.id}"${o.k != null ? ` data-k="${o.k}"` : ''} transform="translate(${x.toFixed(1)},${y.toFixed(1)})${PV_ROT ? ` rotate(${-PV_ROT})` : ''} scale(${(o.sc || 1).toFixed(3)})" opacity="${o.dim ? .3 : o.soft ? .4 : 1}" style="cursor:pointer">`;
+  let g = `<g class="pin${isBad ? ' bad' : ''}${isSel ? ' sel' : ''}" data-id="${s.id}"${o.k != null ? ` data-k="${o.k}"` : ''} transform="translate(${x.toFixed(1)},${y.toFixed(1)})${PV_ROT ? ` rotate(${-PV_ROT})` : ''} scale(${(o.sc || 1).toFixed(3)})" opacity="${o.dim ? .3 : o.soft ? .22 : 1}" style="cursor:pointer">`;
   if (o.glow != null) { const k = (1 - o.glow) * 1.6 % 1; g += `<circle r="${12 + k * 20}" fill="none" stroke="${PIN.red}" stroke-width="1.5" opacity="${(1 - k) * .9}"/>`; }
   if (o.ring) g += `<circle r="9" fill="none" stroke="${o.ring}" stroke-width="2"/>`;
   const lift = o.hover && !isSel ? 2 : 0;
@@ -236,7 +238,7 @@ function spanAnchor(sp) { const Q = sp.pts; if (sp.k === 'area') return labelPt(
 const spanAt = o => o && o.span && o.span.pts && o.span.pts.length > 1 ? spanAnchor(o.span) : null;
 function spanSvg(pv, sp, col, sel, dim, hit) { const pe = hit ? 'visiblePainted' : 'none'; if (!sp || !sp.pts || sp.pts.length < 2) return ''; const P2 = sp.pts.map(q => [pv.sx(q[0]), pv.sy(q[1])]); const pts = P2.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
   /* how strong it shows: sp.a 10-100 (default 100 = the standard look), sp.fill for areas (Vic, Dec 21) */
-  const A = (sp.a ?? 100) / 100, op = (dim ? .3 : 1);
+  const A = (sp.a ?? 100) / 100, op = (dim ? .22 : 1);
   if (sp.k === 'area') { const pat = sp.fill || 'solid', fa = (sel ? .2 : .12) * A * (pat === 'solid' ? 1 : 5); let defs = '', fill = col; if (pat === 'none') fill = 'none'; else if (pat !== 'solid') { const id = 'spp' + Math.random().toString(36).slice(2, 8); defs = `<defs>${patDef(id, pat, col, Math.min(1, fa))}</defs>`; fill = `url(#${id})`; }
     return `${defs}<polygon points="${pts}" fill="${fill}"${pat === 'solid' ? ` fill-opacity="${fa}"` : ''} stroke="${col}" stroke-opacity="${Math.max(.25, A)}" stroke-width="${sel ? 2 : 1.5}" stroke-dasharray="7 4" opacity="${op}" pointer-events="${pe}"/>`; }
   const tick = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * 8, ny = dx / L * 8; return `<line x1="${a[0] + nx}" y1="${a[1] + ny}" x2="${a[0] - nx}" y2="${a[1] - ny}" stroke="${col}" stroke-opacity="${Math.max(.3, A)}" stroke-width="2.5"/>`; };
